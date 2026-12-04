@@ -855,6 +855,10 @@
         foreach (var component in fresh.SelectMany(em => em.Module?.Components ?? new()))
             if (pendingEvaluations.TryGetValue(component.Id, out var pending)) component.Status = pending.Status;
 
+        // Items removed in the editor take their unsaved grades with them
+        var ids = fresh.SelectMany(em => em.Module?.Components ?? new()).Select(c => c.Id).ToHashSet();
+        foreach (var gone in pendingEvaluations.Keys.Where(id => !ids.Contains(id)).ToList()) pendingEvaluations.Remove(gone);
+
         enrollmentModules = fresh;
         RecalculateProgress();
     }
