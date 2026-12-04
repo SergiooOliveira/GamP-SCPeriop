@@ -25,7 +25,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Gamp-SCPeriop.Shared\GamP-SCPeriop.Shared.csproj" />
+		<ProjectReference Include="..\Gamp-SCPeriop.Shared\Gamp-SCPeriop.Shared.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

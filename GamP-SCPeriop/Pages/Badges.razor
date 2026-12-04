@@ -57,7 +57,7 @@
                     {
                         <div class="mobile-pathway-item text-center px-3"
                              data-pathway="@pathway"
-                             style="scroll-snap-align: center; flex-shrink: 0; transition: all 0.3s;"
+                             style="scroll-snap-align: center; flex-shrink: 0; max-width: 75vw; line-height: 1.2; transition: all 0.3s;"
                              @onclick="() => SelectPathway(pathway)">
                             <span class="@(activePathway == pathway ? "fw-bold text-dark" : "text-muted opacity-50")"
                                   style="font-size: @(activePathway == pathway ? "1rem" : "0.85rem"); transition: all 0.3s;">

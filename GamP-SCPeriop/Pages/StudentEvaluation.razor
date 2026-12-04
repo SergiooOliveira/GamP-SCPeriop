@@ -52,7 +52,7 @@
                 <!-- STUDENT PROFILE HEADER -->
                 <div class="card shadow-sm border-0 mb-5" style="border-radius: 20px; background-color: #6A96A6; color: white;">
                     <div class="card-body p-4 p-md-5">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
                             <span class="badge bg-white text-dark bg-opacity-25 px-3 py-2" style="border-radius: 10px;">Ficha de Avaliação</span>
                             <span class="fw-bold text-white fs-5">@firstEnrollment?.ProgressPercentage% Concluído</span>
                         </div>
@@ -123,7 +123,7 @@
                                         }
 
                                         <!-- STAGE TABS: Navigation between evaluation phases -->
-                                        <div class="d-flex w-100 mb-4 shadow-sm" style="height: 55px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(0,0,0,0.1);">
+                                        <div class="d-flex flex-wrap w-100 mb-4 shadow-sm" style="border-radius: 12px; overflow: hidden; border: 1px solid rgba(0,0,0,0.1);">
                                             @foreach (var stage in practicalStages)
                                             {
                                                 var isActive = currentStage == stage;
@@ -134,8 +134,8 @@
                                                 string textColor = isPastOrCurrent ? "text-white" : "text-body-secondary";
                                                 string opacity = isActive ? "1" : (isPastOrCurrent ? "0.8" : "1");
 
-                                                <button class="btn border-0 rounded-0 flex-grow-1 position-relative d-flex align-items-center justify-content-center p-0 shadow-none"
-                                                        style="background-color: @baseColor; transition: all 0.3s ease; opacity: @opacity; border-right: 1px solid rgba(255,255,255,0.3);"
+                                                <button class="btn border-0 rounded-0 position-relative d-flex align-items-center justify-content-center p-0 shadow-none"
+                                                        style="flex: 1 1 140px; min-width: 0; min-height: 55px; background-color: @baseColor; transition: all 0.3s ease; opacity: @opacity; border-right: 1px solid rgba(255,255,255,0.3);"
                                                         @onclick="() => activeTabs[module.Id] = stage" title="@FormatStageName(stage)">
                                                     <div class="d-flex align-items-center px-2 text-truncate @textColor" style="@(isPastOrCurrent ? "text-shadow: 1px 1px 2px rgba(0,0,0,0.4);" : "")">
                                                         <i class="bi @(isActive ? "bi-check-circle-fill" : "bi-calendar-week") me-2"></i>
@@ -201,16 +201,16 @@
                                         }
                                         else if (activeTimeline != null)
                                         {
-                                            <div class="mb-5 px-1 d-flex justify-content-between align-items-center">
+                                            <div class="mb-5 px-1 d-flex flex-wrap gap-2 justify-content-between align-items-center">
                                                 @if (isStageNotStarted)
                                                 {
-                                                    <span class="badge bg-warning text-dark border border-warning bg-opacity-25 px-3 py-2">
+                                                    <span class="badge text-wrap text-start bg-warning text-dark border border-warning bg-opacity-25 px-3 py-2">
                                                         <i class="bi bi-lock-fill me-1"></i> Avaliação Bloqueada (Inicia a @(activeTimeline.StartDate!.Value.ToString("dd/MM/yyyy")))
                                                     </span>
                                                 }
                                                 else if (isStageClosed)
                                                 {
-                                                    <span class="badge bg-secondary text-dark border border-secondary bg-opacity-25 px-3 py-2"
+                                                    <span class="badge text-wrap text-start bg-secondary text-dark border border-secondary bg-opacity-25 px-3 py-2"
                                                           title="O período de avaliação desta fase terminou. As avaliações são definitivas.">
                                                         <i class="bi bi-lock-fill me-1"></i> Avaliação Encerrada (Terminou a @(activeTimeline.EndDate!.Value.ToString("dd/MM/yyyy"))) · definitiva
                                                     </span>
@@ -224,7 +224,7 @@
                                                     var lastRequest = LatestRequest(module.Id, currentStage);
                                                     @if (lastRequest?.Status == ExtensionRequestStatus.Pending)
                                                     {
-                                                        <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info fw-normal px-3 py-2">
+                                                        <span class="badge text-wrap text-start rounded-pill bg-info-subtle text-info-emphasis border border-info fw-normal px-3 py-2">
                                                             <i class="bi bi-hourglass-split me-1"></i>Prolongamento pedido até @lastRequest.RequestedEndDate.ToString("dd/MM/yyyy")
                                                         </span>
                                                     }
@@ -232,7 +232,7 @@
                                                     {
                                                         @if (lastRequest != null)
                                                         {
-                                                            <span class="badge rounded-pill fw-normal px-3 py-2 @(lastRequest.Status == ExtensionRequestStatus.Approved ? "bg-success-subtle text-success-emphasis border border-success" : "bg-danger-subtle text-danger-emphasis border border-danger")"
+                                                            <span class="badge text-wrap text-start rounded-pill fw-normal px-3 py-2 @(lastRequest.Status == ExtensionRequestStatus.Approved ? "bg-success-subtle text-success-emphasis border border-success" : "bg-danger-subtle text-danger-emphasis border border-danger")"
                                                                   title="@lastRequest.DecisionNote">
                                                                 @(lastRequest.Status == ExtensionRequestStatus.Approved
                                                                     ? $"Prolongamento aprovado até {lastRequest.DecidedEndDate:dd/MM/yyyy}"

@@ -34,9 +34,9 @@
                     <thead>
                         <tr class="small text-muted">
                             <th class="ps-4">Estudante</th>
-                            <th>Percurso</th>
-                            <th>Estado</th>
-                            <th class="pe-4 text-end"></th>
+                            <th class="d-none d-md-table-cell">Percurso</th>
+                            <th class="d-none d-md-table-cell">Estado</th>
+                            <th class="pe-4 text-end d-none d-md-table-cell"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -46,10 +46,13 @@
                                 <td class="ps-4">
                                     <div class="fw-semibold">@row.Student.FullName</div>
                                     <small class="text-muted">@row.Student.Email</small>
+                                    @* phones: the other columns are hidden, so pathway and status go here (the row itself opens the evaluation) *@
+                                    <div class="d-md-none small mt-2">@row.Pathway.Title</div>
+                                    <span class="d-md-none badge text-wrap rounded-pill fw-normal px-3 py-2 mt-2 @StatusClass(row.Pathway.Status)">@row.Pathway.Status</span>
                                 </td>
-                                <td>@row.Pathway.Title</td>
-                                <td><span class="badge rounded-pill fw-normal px-3 py-2 @StatusClass(row.Pathway.Status)">@row.Pathway.Status</span></td>
-                                <td class="pe-4 text-end">
+                                <td class="d-none d-md-table-cell">@row.Pathway.Title</td>
+                                <td class="d-none d-md-table-cell"><span class="badge rounded-pill fw-normal px-3 py-2 @StatusClass(row.Pathway.Status)">@row.Pathway.Status</span></td>
+                                <td class="pe-4 text-end d-none d-md-table-cell">
                                     <span class="btn btn-sm btn-outline-primary rounded-pill px-3">
                                         <i class="bi bi-clipboard-check me-1"></i> Avaliar
                                     </span>
