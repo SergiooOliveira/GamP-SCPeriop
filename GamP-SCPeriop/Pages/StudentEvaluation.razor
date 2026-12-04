@@ -130,9 +130,9 @@
                                                 var isChronological = chronoStage == stage && IsScheduled(module, stage);
                                                 var isPastOrCurrent = (int)stage <= (int)chronoStage;
 
-                                                string baseColor = isPastOrCurrent ? GetStageColor(stage) : "#e9ecef";
-                                                string textColor = isPastOrCurrent ? "text-white" : "text-muted";
-                                                string opacity = isActive ? "1" : (isPastOrCurrent ? "0.8" : "0.5");
+                                                string baseColor = isPastOrCurrent ? GetStageColor(stage) : "var(--bs-secondary-bg)"; // theme colour, readable in light and dark mode
+                                                string textColor = isPastOrCurrent ? "text-white" : "text-body-secondary";
+                                                string opacity = isActive ? "1" : (isPastOrCurrent ? "0.8" : "1");
 
                                                 <button class="btn border-0 rounded-0 flex-grow-1 position-relative d-flex align-items-center justify-content-center p-0 shadow-none"
                                                         style="background-color: @baseColor; transition: all 0.3s ease; opacity: @opacity; border-right: 1px solid rgba(255,255,255,0.3);"
