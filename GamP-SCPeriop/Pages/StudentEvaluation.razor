@@ -302,62 +302,55 @@
                                             var children = assessableComponents.Where(c => c.ParentComponentId == item.Id && c.Weight > 0).ToList();
                                             var guidelines = assessableComponents.Where(c => c.ParentComponentId == item.Id && c.Weight == 0).OrderBy(c => c.OrderIndex).ToList();
 
-                                            <!-- SCENARIO A: Parent Task WITH Assessable Children -->
-                                            @if (children.Any())
+                                            @if (children.Any() || item.Weight > 0)
                                             {
-                                                <div class="mb-3 mt-4">
-                                                    <div class="d-flex align-items-center mb-2">
-                                                        <div style="width: 5px; height: 22px; background-color: #6A96A6; border-radius: 4px;" class="me-3"></div>
-                                                        <h5 class="fw-bold mb-0" style="color: #1c4c5e; @(isStageNotStarted ? "opacity: 0.6;" : "")">@item.Title</h5>
-                                                    </div>
-                                                </div>
-
-                                                <div class="d-flex flex-column gap-2 mb-4">
-                                                    @foreach (var child in children)
-                                                    {
-                                                        <div class="card border-0 bg-light" style="border-radius: 10px; @(isStageNotStarted ? "opacity: 0.6;" : "")">
-                                                            <div class="card-body p-3 ms-4">
-                                                                <div class="row align-items-center">
-                                                                    <div class="@titleCol d-flex align-items-center">
-                                                                        <h6 class="fw-semibold mb-0 text-dark" style="font-size: 0.95rem;">@child.Title</h6>
-                                                                    </div>
-                                                                    <div class="@controlCol">
-                                                                        <!-- Render grading inputs (Checkboxes or Buttons) -->
-                                                                        @RenderAssessmentButtons(child, isStageBlocked)
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    }
-                                                    <DescriptiveSteps Items="guidelines" CanRemove="canSplit" OnRemove="RemoveSubParameterAsync" />
-                                                    @if (canSplit)
-                                                    {
-                                                        @RenderSubParameterForm(item)
-                                                    }
-                                                </div>
-                                            }
-                                            <!-- SCENARIO B: Standalone Task (No children, and is NOT descriptive) -->
-                                            else if (item.Weight > 0)
-                                            {
-                                                <div class="card border-0 bg-light mb-3" style="border-radius: 10px; @(isStageNotStarted ? "opacity: 0.6;" : "")">
+                                                <!-- MAIN ITEM: same card for every item; a group (graded sub-parameters) has no control of its own -->
+                                                <div class="card border-0 bg-light mb-2" style="border-radius: 10px; @(isStageNotStarted ? "opacity: 0.6;" : "")">
                                                     <div class="card-body p-3">
                                                         <div class="row align-items-center">
                                                             <div class="@titleCol d-flex align-items-center">
-                                                                <div style="width: 5px; height: 22px; background-color: #adb5bd; border-radius: 4px;" class="me-3"></div>
+                                                                <div style="width: 5px; height: 22px; background-color: #adb5bd; border-radius: 4px;" class="me-3 flex-shrink-0"></div>
                                                                 <h6 class="fw-bold mb-0 text-dark">@item.Title</h6>
                                                             </div>
-                                                            <div class="@controlCol">
-                                                                <!-- Render grading inputs (Checkboxes or Buttons) -->
-                                                                @RenderAssessmentButtons(item, isStageBlocked)
-                                                            </div>
+                                                            @if (!children.Any())
+                                                            {
+                                                                <div class="@controlCol">
+                                                                    <!-- Render grading inputs (Checkboxes or Buttons) -->
+                                                                    @RenderAssessmentButtons(item, isStageBlocked)
+                                                                </div>
+                                                            }
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <DescriptiveSteps Items="guidelines" CanRemove="canSplit" OnRemove="RemoveSubParameterAsync" />
+
+                                                <!-- UNDER THE ITEM, one indent for everything: graded sub-parameters, descriptive steps, add link -->
+                                                @if (children.Any())
+                                                {
+                                                    <div class="ms-5 mb-2 d-flex flex-column gap-2">
+                                                        @foreach (var child in children)
+                                                        {
+                                                            <div class="card border-0 bg-light" style="border-radius: 10px; @(isStageNotStarted ? "opacity: 0.6;" : "")">
+                                                                <div class="card-body p-3">
+                                                                    <div class="row align-items-center">
+                                                                        <div class="@titleCol d-flex align-items-center">
+                                                                            <i class="bi bi-arrow-return-right text-secondary me-2 flex-shrink-0"></i>
+                                                                            <h6 class="fw-semibold mb-0 text-dark" style="font-size: 0.95rem;">@child.Title</h6>
+                                                                        </div>
+                                                                        <div class="@controlCol">
+                                                                            @RenderAssessmentButtons(child, isStageBlocked)
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                }
+                                                <DescriptiveSteps Items="guidelines" CanRemove="canSplit" OnRemove="RemoveSubParameterAsync" Indent="ms-5" />
                                                 @if (canSplit)
                                                 {
                                                     @RenderSubParameterForm(item)
                                                 }
+                                                <div class="mb-3"></div>
                                             }
                                         }
 
@@ -748,7 +741,7 @@
     {
         @if (subParameterParentId == parent.Id)
         {
-            <div class="ms-4 mb-3">
+            <div class="ms-5 mb-2">
                 <div class="d-flex flex-wrap gap-2">
                     <input class="form-control form-control-sm" style="flex: 1 1 200px;" maxlength="200" aria-label="Nome do sub-parâmetro"
                            placeholder="Ex.: Escolher o cateter correto"
@@ -766,7 +759,7 @@
         }
         else
         {
-            <button class="btn btn-link btn-sm text-decoration-none ms-4 mb-3 p-0 align-self-start" @onclick="() => OpenSubParameterForm(parent.Id)">
+            <button class="btn btn-link btn-sm text-decoration-none ms-5 mb-2 p-0 align-self-start" @onclick="() => OpenSubParameterForm(parent.Id)">
                 <i class="bi bi-diagram-3 me-1"></i>Adicionar sub-parâmetro
             </button>
         }

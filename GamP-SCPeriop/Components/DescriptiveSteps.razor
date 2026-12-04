@@ -3,7 +3,7 @@
 @* Descriptive sub-parameters (weight 0) under an item: guidance for the student, never graded *@
 @if (Items.Any())
 {
-    <ul class="list-unstyled ms-4 mb-3 d-flex flex-column gap-2">
+    <ul class="list-unstyled @Indent mb-2 d-flex flex-column gap-2">
         @foreach (var step in Items)
         {
             <li class="d-flex align-items-start gap-2">
@@ -26,5 +26,6 @@
 @code {
     [Parameter] public List<ModuleComponent> Items { get; set; } = new();
     [Parameter] public bool CanRemove { get; set; }
+    [Parameter] public string Indent { get; set; } = "ms-4";
     [Parameter] public EventCallback<ModuleComponent> OnRemove { get; set; }
 }
