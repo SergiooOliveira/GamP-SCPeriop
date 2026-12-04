@@ -460,3 +460,6 @@ GamP-SCPeriop.Server/SecureUploads/
 
 # Server-only settings with secrets (connection string, JWT key). Never commit.
 appsettings.Production.json
+
+# Local brainstorm/plan workspaces (superpowers)
+.superpowers/
