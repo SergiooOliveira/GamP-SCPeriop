@@ -185,7 +185,7 @@
                 await LoadStudentPathway();
             else
             {
-                existingPathways = await Http.GetFromJsonAsync<List<PathwayTagDto>>($"api/Pathway/supervisor/{currentUser?.Id}") ?? new();
+                existingPathways = await Http.GetFromJsonAsync<List<PathwayTagDto>>("api/Pathway/owned") ?? new();
 
                 if (PathwayIdToLoad.HasValue && PathwayIdToLoad.Value > 0)
                 {
@@ -277,7 +277,7 @@
         {
             activePathway = await response.Content.ReadFromJsonAsync<Pathway>();
             // Same list the page loads on start (this used to call api/Pathway/available-options, which doesn't exist)
-            existingPathways = await Http.GetFromJsonAsync<List<PathwayTagDto>>($"api/Pathway/supervisor/{currentUser?.Id}") ?? new();
+            existingPathways = await Http.GetFromJsonAsync<List<PathwayTagDto>>("api/Pathway/owned") ?? new();
         }
     }
 
