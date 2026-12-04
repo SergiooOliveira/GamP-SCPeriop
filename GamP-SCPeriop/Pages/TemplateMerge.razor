@@ -1,0 +1,352 @@
+@page "/templates/merge"
+@attribute [Authorize(Roles = "Support")]
+@using GamP_SCPeriop.Shared.Data
+@using GamP_SCPeriop.Shared.Entity.Model
+@using GamP_SCPeriop.Shared.Enum
+@using GamP_SCPeriop.Components
+@layout TopNavBarLayout
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+@* Support joins every proposal for one module into the template: proposed sub-parameters float on their parameter as
+   chips (✓ adds, ✕ discards), whole proposed parameters wait in the side panel to be dragged or added to a stage. *@
+
+<div class="container-fluid mt-3 px-3 pb-5" style="max-width: 1200px;">
+    <button class="btn btn-link text-decoration-none text-muted p-0 fw-semibold mb-3" @onclick='() => Nav.NavigateTo("/extension-requests")'>
+        <i class="bi bi-arrow-left me-2"></i> Voltar aos pedidos
+    </button>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Juntar propostas no molde</h4>
+            <p class="text-muted small mb-0">Os percursos já criados não mudam: só os próximos percursos criados a partir do molde recebem estas alterações.</p>
+        </div>
+        <div style="min-width: 260px;">
+            <label class="form-label small fw-bold text-muted mb-1" for="template-module">Módulo do molde</label>
+            <select id="template-module" class="form-select" value="@selectedId" @onchange="OnModuleChangedAsync">
+                <option value="0">Escolha um módulo…</option>
+                @foreach (var option in options)
+                {
+                    <option value="@option.Id">@option.TemplateTitle · @option.ModuleTitle</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    @if (loadError != null)
+    {
+        <div class="alert alert-danger border-0 shadow-sm">@loadError</div>
+    }
+    else if (isLoading)
+    {
+        <div class="text-center p-5"><div class="spinner-border text-primary" role="status"></div></div>
+    }
+    else if (merge != null)
+    {
+        var panel = Pending.Where(c => ChipTarget(c) == null).ToList();
+
+        <div class="row g-4">
+            <div class="col-lg-8 order-2 order-lg-1">
+                <ModuleEditor Tree="merge.Template" CanGrade="true" CanEditModuleHeader="false">
+                    <ItemExtras Context="item">
+                        @{ var chips = Pending.Where(c => ChipTarget(c) == item).ToList(); }
+                        @if (chips.Any())
+                        {
+                            <div class="ms-4 mt-2 d-flex flex-wrap gap-2">
+                                @foreach (var change in chips)
+                                {
+                                    <span class="merge-chip d-inline-flex align-items-center gap-2 rounded-pill px-3 py-1 small">
+                                        <span>@ChipText(change)</span>
+                                        <span class="text-muted">· @change.Proposer</span>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-success" title="Aceitar" aria-label="Aceitar @change.Item.Title" @onclick="() => Accept(change, null)"><i class="bi bi-check-circle-fill"></i></button>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-danger" title="Descartar" aria-label="Descartar @change.Item.Title" @onclick="() => Discard(change)"><i class="bi bi-x-circle"></i></button>
+                                    </span>
+                                }
+                            </div>
+                        }
+                    </ItemExtras>
+                    <StageExtras Context="stage">
+                        @if (dragged != null)
+                        {
+                            <div class="merge-drop mt-3 p-3 text-center small text-muted rounded" @ondragover:preventDefault="true" @ondrop="() => Drop(stage.Stage)">
+                                <i class="bi bi-box-arrow-in-down me-1"></i>Largue aqui para juntar a @stage.Stage.DisplayName()
+                            </div>
+                        }
+                    </StageExtras>
+                </ModuleEditor>
+            </div>
+
+            <aside class="col-lg-4 order-1 order-lg-2">
+                <div class="merge-panel p-3 rounded shadow-sm bg-white">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-inboxes me-2"></i>Parâmetros propostos</h6>
+                    <p class="small text-muted mb-3">
+                        @(merge.Proposals.Count) @(merge.Proposals.Count == 1 ? "proposta" : "propostas") para este módulo.
+                        Arraste um parâmetro para uma fase ou use "Adicionar a…".
+                    </p>
+
+                    @if (!panel.Any())
+                    {
+                        <p class="small text-muted mb-0"><i class="bi bi-check2-all me-1"></i>Nada à espera aqui.</p>
+                    }
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var change in panel)
+                        {
+                            var key = change.Item.Key!;
+                            <div class="merge-card p-2 rounded border @(change.Item.Change == ItemChange.Added ? "" : "border-warning")"
+                                 draggable="@(change.Item.Change == ItemChange.Added ? "true" : "false")"
+                                 @ondragstart="() => dragged = change" @ondragend="() => dragged = null">
+                                @if (change.Item.Change == ItemChange.Added)
+                                {
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <i class="bi bi-grip-vertical text-muted d-none d-lg-inline" title="Arrastar"></i>
+                                        <input class="form-control form-control-sm fw-bold" maxlength="200" aria-label="Nome do parâmetro proposto"
+                                               value="@DraftTitle(change)" @onchange="e => draftTitles[key] = e.Value?.ToString() ?? string.Empty" />
+                                    </div>
+                                    @foreach (var child in change.Item.Children)
+                                    {
+                                        <div class="small text-muted ms-4"><i class="bi bi-arrow-return-right me-1"></i>@child.Title</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="small fw-semibold mb-1">@ChipText(change)</div>
+                                    <div class="small text-muted mb-1">Este item já não existe no molde com este nome.</div>
+                                }
+                                <div class="small text-muted mb-2">@change.Proposer · proposto em @change.Stage.DisplayName()@(change.Parent == null ? "" : $" › {change.Parent}")</div>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    @if (change.Item.Change == ItemChange.Added)
+                                    {
+                                        <select class="form-select form-select-sm w-auto" aria-label="Fase" value="@((int)TargetStage(change))"
+                                                @onchange="e => targetStages[key] = (ModuleStage)int.Parse(e.Value!.ToString()!)">
+                                            @foreach (var s in merge.Template.Stages)
+                                            {
+                                                <option value="@((int)s.Stage)">@s.Stage.DisplayName()</option>
+                                            }
+                                        </select>
+                                        <button type="button" class="btn btn-sm btn-success" @onclick="() => Accept(change, TargetStage(change))">Adicionar a…</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-success" title="Fica registada como aceite; ajuste o molde à mão" @onclick="() => Accept(change, null)">Aceitar</button>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => Discard(change)">Descartar</button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-4">
+            @if (saveError != null)
+            {
+                <div class="text-danger small fw-semibold w-100 text-end" role="alert"><i class="bi bi-exclamation-triangle-fill me-1"></i>@saveError</div>
+            }
+            @if (feedback != null)
+            {
+                <span class="text-success fw-semibold me-auto" role="status"><i class="bi bi-check-circle-fill me-1"></i>@feedback</span>
+            }
+            @if (decisions.Any())
+            {
+                <span class="small text-muted">@decisions.Count @(decisions.Count == 1 ? "decisão" : "decisões") por guardar</span>
+            }
+            <button class="btn btn-outline-secondary px-4 fw-bold" disabled="@isSaving" @onclick='() => Nav.NavigateTo("/extension-requests")'>Cancelar</button>
+            <button class="btn btn-success px-4 fw-bold shadow-sm" disabled="@isSaving" @onclick="SaveAsync">
+                @if (isSaving) { <span class="spinner-border spinner-border-sm me-2"></span>@("A guardar…") } else { @("Guardar molde") }
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "module")] public string? ModuleTitle { get; set; }
+
+    /// <summary>One proposed change, with where it was proposed</summary>
+    private record Change(int ProposalId, string Proposer, ModuleStage Stage, string? Parent, ItemTreeDto Item);
+
+    private List<TemplateModuleOptionDto> options = new();
+    private int selectedId;
+    private TemplateMergeDto? merge;
+    private List<Change> changes = new();
+    private Dictionary<(int, string), bool> decisions = new();
+    private Dictionary<string, string> draftTitles = new();
+    private Dictionary<string, ModuleStage> targetStages = new();
+    private Change? dragged;
+    private bool isLoading;
+    private bool isSaving;
+    private string? loadError, saveError, feedback;
+
+    private IEnumerable<Change> Pending => changes.Where(c => !decisions.ContainsKey((c.ProposalId, c.Item.Key!)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            options = await Http.GetFromJsonAsync<List<TemplateModuleOptionDto>>("api/ModuleProposal/template-modules") ?? new();
+            var preselected = options.FirstOrDefault(o => string.Equals(o.ModuleTitle.Trim(), ModuleTitle?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (preselected != null) await LoadAsync(preselected.Id);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro a carregar moldes: {ex.Message}");
+            loadError = "Não foi possível carregar os módulos dos moldes.";
+        }
+    }
+
+    private async Task OnModuleChangedAsync(ChangeEventArgs e)
+    {
+        feedback = null;
+        if (int.TryParse(e.Value?.ToString(), out var id) && id > 0) await LoadAsync(id);
+        else { selectedId = 0; merge = null; }
+    }
+
+    private async Task LoadAsync(int id)
+    {
+        isLoading = true;
+        selectedId = id;
+        saveError = null;
+        try
+        {
+            merge = await Http.GetFromJsonAsync<TemplateMergeDto>($"api/ModuleProposal/merge/{id}");
+            decisions.Clear();
+            draftTitles.Clear();
+            targetStages.Clear();
+            changes = merge == null ? new() : merge.Proposals.SelectMany(ChangesOf).ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro a carregar o molde: {ex.Message}");
+            loadError = "Não foi possível carregar o molde.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    /// <summary>Changes still waiting for a decision; a whole added group is one change (its children share it)</summary>
+    private static IEnumerable<Change> ChangesOf(ModuleProposalDetailDto proposal)
+    {
+        foreach (var stage in proposal.Snapshot.Stages)
+            foreach (var item in stage.Items)
+            {
+                if (item.Key != null && item.Decision == ChangeDecision.Pending)
+                    yield return new Change(proposal.Id, proposal.ProposedByName, stage.Stage, null, item);
+                foreach (var child in item.Children.Where(c => c.Key != null && c.Decision == ChangeDecision.Pending))
+                    yield return new Change(proposal.Id, proposal.ProposedByName, stage.Stage, item.Title, child);
+            }
+    }
+
+    private StageTreeDto? StageOf(ModuleStage stage) => merge?.Template.Stages.FirstOrDefault(s => s.Stage == stage);
+
+    private static bool Same(string? a, string? b) => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The template's main item a change floats on, or null when it waits in the side panel</summary>
+    private ItemTreeDto? ChipTarget(Change change)
+    {
+        var stage = StageOf(change.Stage);
+        if (stage == null) return null;
+        if (change.Parent != null) return stage.Items.FirstOrDefault(i => Same(i.Title, change.Parent));
+        if (change.Item.Change == ItemChange.Added) return null; // whole parameters go to the side panel
+        return stage.Items.FirstOrDefault(i => Same(i.Title, OldTitle(change)));
+    }
+
+    /// <summary>The template item a rename, re-weight or removal applies to, with the list it is in</summary>
+    private (List<ItemTreeDto> List, ItemTreeDto Item)? Target(Change change)
+    {
+        var stage = StageOf(change.Stage);
+        if (stage == null) return null;
+        var list = change.Parent == null ? stage.Items : stage.Items.FirstOrDefault(i => Same(i.Title, change.Parent))?.Children;
+        var item = list?.FirstOrDefault(i => Same(i.Title, OldTitle(change)));
+        return item == null ? null : (list!, item);
+    }
+
+    private static string OldTitle(Change change) => change.Item.Change == ItemChange.Renamed ? change.Item.OldTitle ?? change.Item.Title : change.Item.Title;
+
+    private static string ChipText(Change change) => change.Item.Change switch
+    {
+        ItemChange.Added => $"＋ {change.Item.Title}",
+        ItemChange.Renamed => $"✎ “{change.Item.OldTitle}” → “{change.Item.Title}”",
+        ItemChange.WeightChanged => $"⚖ {change.Item.Title}: {change.Item.OldWeight}% → {change.Item.Weight}%",
+        ItemChange.Removed => $"− remover “{change.Item.Title}”",
+        _ => change.Item.Title
+    };
+
+    private string DraftTitle(Change change) => draftTitles.TryGetValue(change.Item.Key!, out var t) ? t : change.Item.Title;
+    private ModuleStage TargetStage(Change change) => targetStages.TryGetValue(change.Item.Key!, out var s) ? s : change.Stage;
+
+    private static ItemTreeDto Copy(ItemTreeDto item, string? title = null) => new()
+    {
+        Title = title ?? item.Title,
+        Weight = item.Weight,
+        CanRemove = true,
+        Children = item.Children.Select(c => Copy(c)).ToList()
+    };
+
+    /// <param name="stage">For a whole parameter from the side panel: the stage it goes to</param>
+    private void Accept(Change change, ModuleStage? stage)
+    {
+        feedback = null;
+        if (change.Item.Change == ItemChange.Added)
+        {
+            if (stage is ModuleStage s) StageOf(s)?.Items.Add(Copy(change.Item, DraftTitle(change)));
+            else ChipTarget(change)?.Children.Add(Copy(change.Item));
+        }
+        else if (Target(change) is var (list, item))
+        {
+            if (change.Item.Change == ItemChange.Renamed) item.Title = change.Item.Title;
+            else if (change.Item.Change == ItemChange.WeightChanged) item.Weight = change.Item.Weight;
+            else if (change.Item.Change == ItemChange.Removed) list.Remove(item);
+        }
+        decisions[(change.ProposalId, change.Item.Key!)] = true;
+        dragged = null;
+    }
+
+    private void Discard(Change change)
+    {
+        feedback = null;
+        decisions[(change.ProposalId, change.Item.Key!)] = false;
+    }
+
+    private void Drop(ModuleStage stage)
+    {
+        if (dragged != null) Accept(dragged, stage);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (merge == null || isSaving) return;
+        isSaving = true;
+        saveError = null;
+        feedback = null;
+        try
+        {
+            var request = new TemplateMergeRequestDto
+            {
+                Template = merge.Template,
+                Decisions = decisions.Select(d => new DecisionDto { ProposalId = d.Key.Item1, Key = d.Key.Item2, Accepted = d.Value }).ToList()
+            };
+            var response = await Http.PutAsJsonAsync($"api/ModuleProposal/merge/{merge.ModuleTemplateId}", request);
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadAsync(merge.ModuleTemplateId);
+                feedback = "Molde guardado. Os próximos percursos criados a partir deste molde já incluem as alterações.";
+            }
+            else
+            {
+                var text = (await response.Content.ReadAsStringAsync()).Trim('"');
+                saveError = response.StatusCode == System.Net.HttpStatusCode.BadRequest && !string.IsNullOrWhiteSpace(text) ? text : "Não foi possível guardar o molde.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao guardar o molde: {ex.Message}");
+            saveError = "Não foi possível guardar o molde. Verifique a ligação e tente outra vez.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
