@@ -165,14 +165,30 @@ namespace GamP_SCPeriop.Tests
         [Fact]
         public async Task Approve_reopens_locked_stage()
         {
+            // Asked while the stage was open; the teacher only answers after it closed
+            var request = await CreateValidAsync(4);
             timeline.EndDate = Today.AddDays(-1);
             await db.SaveChangesAsync();
             Assert.True(EvaluationWindow.HasEnded(await CurrentEndAsync(), Today));
 
-            var request = await CreateValidAsync(4);
             await service.DecideAsync(request.Id, new ExtensionDecisionDto { Approve = true }, teacher.Id);
 
             Assert.False(EvaluationWindow.HasEnded(await CurrentEndAsync(), Today));
+        }
+
+        [Theory]
+        [InlineData(-10, -1)] // already ended
+        [InlineData(2, 6)]    // not started yet
+        public async Task Create_only_for_the_stage_in_progress(int startOffset, int endOffset)
+        {
+            timeline.StartDate = Today.AddDays(startOffset);
+            timeline.EndDate = Today.AddDays(endOffset);
+            await db.SaveChangesAsync();
+
+            var (_, error) = await service.CreateAsync(Request(12), supervisor.Id);
+
+            Assert.Equal("Só é possível pedir prolongamento da fase em curso.", error);
+            Assert.Empty(db.DeadlineExtensionRequests);
         }
 
         [Fact]

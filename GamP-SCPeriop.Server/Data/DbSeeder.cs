@@ -209,7 +209,7 @@ namespace GamP_SCPeriop.Server.Data
                     {
                         extensionCandidates.AddRange(clones
                             .SelectMany(c => c.StageTimelines!.Select(t => new { Clone = c, Timeline = t }))
-                            .Where(x => x.Timeline.StartDate <= _today && x.Timeline.EndDate >= _today.AddDays(-2))
+                            .Where(x => x.Timeline.StartDate <= _today && x.Timeline.EndDate >= _today) // requests only for the stage in progress
                             .Select(x => new ExtensionCandidate(enrollment.Id, x.Clone.Id, x.Timeline.Stage, supervisor.Id, teacher.Id)));
                     }
                     evaluationCount += evaluations.Count;

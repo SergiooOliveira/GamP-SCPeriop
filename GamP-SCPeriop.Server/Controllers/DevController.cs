@@ -120,17 +120,23 @@ namespace GamP_SCPeriop.Server.Controllers
                         .OrderBy(en => EnrollmentStatusHelper.GetSortOrder(en.Status))
                         .ThenBy(en => en.PathwayTitle)
                         .ToList(),
+                    // Teachers own pathways; supervisors only have the students assigned to them inside other people's pathways
                     Pathways = pathways
-                        .Where(p => p.ProfessorId == u.Id)
-                        .Select(p => new DevPathwaySummaryDto
+                        .Select(p => new
                         {
-                            PathwayId = p.Id,
-                            Title = p.Title,
-                            IsArchived = p.IsArchived,
-                            StudentCount = enrollmentsByPathway[p.Id].Count(),
-                            AverageProgress = enrollmentsByPathway[p.Id].Any()
-                                ? (int)enrollmentsByPathway[p.Id].Average(e => e.ProgressPercentage)
-                                : 0
+                            Pathway = p,
+                            Mine = u.Role == UserRole.Supervisor
+                                ? enrollmentsByPathway[p.Id].Where(e => e.SupervisorId == u.Id).ToList()
+                                : p.ProfessorId == u.Id ? enrollmentsByPathway[p.Id].ToList() : null
+                        })
+                        .Where(x => x.Mine != null && (u.Role != UserRole.Supervisor || x.Mine.Any()))
+                        .Select(x => new DevPathwaySummaryDto
+                        {
+                            PathwayId = x.Pathway.Id,
+                            Title = x.Pathway.Title,
+                            IsArchived = x.Pathway.IsArchived,
+                            StudentCount = x.Mine!.Count,
+                            AverageProgress = x.Mine!.Any() ? (int)x.Mine!.Average(e => e.ProgressPercentage) : 0
                         })
                         .OrderBy(p => p.IsArchived)
                         .ThenBy(p => p.Title)

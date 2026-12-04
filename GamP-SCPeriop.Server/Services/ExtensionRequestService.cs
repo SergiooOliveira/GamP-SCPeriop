@@ -30,6 +30,12 @@ namespace GamP_SCPeriop.Server.Services
 
             var timeline = await FindTimelineAsync(dto.ModuleId, dto.Stage);
             if (timeline?.EndDate == null) return (null, "Esta fase não tem data de fim definida.");
+
+            // Only the stage being evaluated now: past stages are done, future ones have not started
+            var today = EvaluationWindow.TodayInPortugal(DateTime.UtcNow);
+            if (EvaluationWindow.HasNotStarted(timeline.StartDate, today) || EvaluationWindow.HasEnded(timeline.EndDate, today))
+                return (null, "Só é possível pedir prolongamento da fase em curso.");
+
             if (dto.RequestedEndDate.Date <= timeline.EndDate.Value.Date) return (null, DateNotLater);
 
             var alreadyPending = await _context.DeadlineExtensionRequests.AnyAsync(r =>
