@@ -18,6 +18,9 @@ namespace GamP_SCPeriop.Server.Services
         public static bool HasEnded(DateTime? endDate, DateTime today) =>
             endDate.HasValue && today > endDate.Value.Date;
 
+        public static bool IsScheduled(DateTime? startDate, DateTime? endDate) =>
+            startDate.HasValue && endDate.HasValue;
+
         private static TimeZoneInfo FindPortugalTime()
         {
             // IANA id works on Linux and on Windows with .NET 6+; fall back to the Windows id just in case

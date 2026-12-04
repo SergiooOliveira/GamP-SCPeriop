@@ -109,8 +109,9 @@ namespace GamP_SCPeriop.Server.Controllers
 
             var stageWindows = components
                 .Select(c => timelines.FirstOrDefault(t => t.ModuleId == c.ModuleId && t.Stage == c.Stage))
-                .Where(t => t != null)
                 .ToList();
+            if (stageWindows.Any(t => t == null || !EvaluationWindow.IsScheduled(t.StartDate, t.EndDate)))
+                return BadRequest("As datas desta fase ainda não foram definidas pelo professor: ainda não é possível avaliar.");
             if (stageWindows.Any(t => EvaluationWindow.HasNotStarted(t!.StartDate, today)))
                 return BadRequest("Não é possível avaliar uma fase que ainda não começou.");
             if (stageWindows.Any(t => EvaluationWindow.HasEnded(t!.EndDate, today)))
