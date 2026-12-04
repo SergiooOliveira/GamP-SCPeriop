@@ -262,6 +262,9 @@ namespace GamP_SCPeriop.Server.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
@@ -272,6 +275,9 @@ namespace GamP_SCPeriop.Server.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("OrderIndex")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OriginalComponentId")
                         .HasColumnType("int");
 
                     b.Property<int?>("ParentComponentId")
@@ -297,6 +303,68 @@ namespace GamP_SCPeriop.Server.Migrations
                     b.HasIndex("ParentComponentId");
 
                     b.ToTable("ModuleComponents");
+                });
+
+            modelBuilder.Entity("GamP_SCPeriop.Shared.Data.ModuleProposal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DecidedById")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("EnrollmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ModuleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModuleTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ProposedById")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProposerRole")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TeacherNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DecidedById");
+
+                    b.HasIndex("EnrollmentId");
+
+                    b.HasIndex("ProposedById");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("ModuleProposals");
                 });
 
             modelBuilder.Entity("GamP_SCPeriop.Shared.Data.Notification", b =>
@@ -338,71 +406,6 @@ namespace GamP_SCPeriop.Server.Migrations
                     b.HasIndex("SenderId");
 
                     b.ToTable("Notifications");
-                });
-
-            modelBuilder.Entity("GamP_SCPeriop.Shared.Data.ParameterProposal", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int?>("AddedComponentTemplateId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("DecidedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("DecidedById")
-                        .HasColumnType("int");
-
-                    b.Property<string>("DecisionNote")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<int>("EnrollmentId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ModuleId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ProposedById")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Reason")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<int>("Stage")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.Property<string>("TeacherNote")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DecidedById");
-
-                    b.HasIndex("EnrollmentId");
-
-                    b.HasIndex("ProposedById");
-
-                    b.HasIndex("Status");
-
-                    b.ToTable("ParameterProposals");
                 });
 
             modelBuilder.Entity("GamP_SCPeriop.Shared.Data.Pathway", b =>
@@ -984,22 +987,7 @@ namespace GamP_SCPeriop.Server.Migrations
                     b.Navigation("ParentComponent");
                 });
 
-            modelBuilder.Entity("GamP_SCPeriop.Shared.Data.Notification", b =>
-                {
-                    b.HasOne("GamP_SCPeriop.Shared.Data.User", null)
-                        .WithMany()
-                        .HasForeignKey("ReceiverId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("GamP_SCPeriop.Shared.Data.User", null)
-                        .WithMany()
-                        .HasForeignKey("SenderId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("GamP_SCPeriop.Shared.Data.ParameterProposal", b =>
+            modelBuilder.Entity("GamP_SCPeriop.Shared.Data.ModuleProposal", b =>
                 {
                     b.HasOne("GamP_SCPeriop.Shared.Data.User", null)
                         .WithMany()
@@ -1019,6 +1007,21 @@ namespace GamP_SCPeriop.Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Enrollment");
+                });
+
+            modelBuilder.Entity("GamP_SCPeriop.Shared.Data.Notification", b =>
+                {
+                    b.HasOne("GamP_SCPeriop.Shared.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GamP_SCPeriop.Shared.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GamP_SCPeriop.Shared.Data.Pathway", b =>

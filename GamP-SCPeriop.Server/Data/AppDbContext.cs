@@ -41,7 +41,7 @@ namespace GamP_SCPeriop.Server.Data
         public DbSet<EnrollmentModule> EnrollmentModules { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<DeadlineExtensionRequest> DeadlineExtensionRequests { get; set; }
-        public DbSet<ParameterProposal> ParameterProposals { get; set; }
+        public DbSet<ModuleProposal> ModuleProposals { get; set; }
         public DbSet<ComponentEvaluation> ComponentEvaluations { get; set; }
         public DbSet<ModuleStageTimelineDto> ModuleStageTimelines { get; set; }
         public DbSet<Badge> Badges { get; set; }
@@ -89,7 +89,7 @@ namespace GamP_SCPeriop.Server.Data
                 entity.HasIndex(r => new { r.EnrollmentId, r.ModuleId, r.Stage, r.Status });
             });
 
-            modelBuilder.Entity<ParameterProposal>(entity =>
+            modelBuilder.Entity<ModuleProposal>(entity =>
             {
                 entity.HasOne(p => p.Enrollment).WithMany()
                     .HasForeignKey(p => p.EnrollmentId)

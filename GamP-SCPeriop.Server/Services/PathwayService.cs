@@ -198,6 +198,7 @@ namespace GamP_SCPeriop.Server.Services
                         OrderIndex = component.OrderIndex,
                         PdfFilePath = component.PdfFilePath,
                         IsFromTemplate = true,
+                        OriginalComponentId = component.Id,
                         ParentComponent = parentCopy
                     };
                     copies[component.Id] = copy;

@@ -357,48 +357,6 @@
                                             }
                                         }
 
-                                        <!-- PERMANENT PARAMETER: proposed to the teacher for future pathways (this student's pathway does not change) -->
-                                        @if (CanGrade)
-                                        {
-                                            @if (proposalFor == (module.Id, currentStage))
-                                            {
-                                                <div class="card border-0 bg-light mt-2" style="border-radius: 12px;">
-                                                    <div class="card-body p-3">
-                                                        <h6 class="fw-bold mb-1"><i class="bi bi-lightbulb me-2"></i>Propor parâmetro permanente</h6>
-                                                        <p class="text-muted small mb-3">Vai para o professor. Se for aprovado, entra no molde e passa a ser avaliado nos percursos criados a seguir; os percursos atuais não mudam.</p>
-                                                        <div class="d-flex flex-column gap-2">
-                                                            <input class="form-control form-control-sm" maxlength="200" aria-label="Nome do novo parâmetro"
-                                                                   placeholder="Ex.: Preparar o carro de anestesia" @bind="proposalTitle" @bind:event="oninput" />
-                                                            <input class="form-control form-control-sm" maxlength="500" aria-label="Motivo"
-                                                                   placeholder="Motivo (opcional): ex. todos os estudantes têm dificuldade nesta tarefa" @bind="proposalReason" />
-                                                        </div>
-                                                        @if (proposalError != null)
-                                                        {
-                                                            <div class="text-danger small mt-2">@proposalError</div>
-                                                        }
-                                                        <div class="d-flex justify-content-end gap-2 mt-3">
-                                                            <button class="btn btn-sm btn-light rounded-pill px-3" @onclick="() => proposalFor = null">Cancelar</button>
-                                                            <button class="btn btn-sm btn-primary rounded-pill px-3" disabled="@isSendingProposal" @onclick="() => SendProposalAsync(module.Id, currentStage)">
-                                                                @(isSendingProposal ? "A enviar..." : "Enviar ao professor")
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            }
-                                            else
-                                            {
-                                                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-                                                    <button class="btn btn-sm btn-outline-secondary rounded-pill" @onclick="() => OpenProposalForm(module.Id, currentStage)">
-                                                        <i class="bi bi-lightbulb me-1"></i>Propor parâmetro permanente
-                                                    </button>
-                                                    @if (proposalSentFor == (module.Id, currentStage))
-                                                    {
-                                                        <small class="text-success"><i class="bi bi-check2 me-1"></i>Proposta enviada ao professor.</small>
-                                                    }
-                                                </div>
-                                            }
-                                        }
-
                                     </div>
                                 }
                             </div>
@@ -776,61 +734,6 @@
     /// Dynamically generates the appropriate input controls (checkboxes or grading buttons) based on the stage and timeline block status.
     /// </summary>
     #region [ Sub-parameters ]
-
-    // Permanent parameter proposal (one form open at a time: module + stage)
-    private (int ModuleId, ModuleStage Stage)? proposalFor;
-    private (int ModuleId, ModuleStage Stage)? proposalSentFor;
-    private string proposalTitle = string.Empty;
-    private string? proposalReason;
-    private string? proposalError;
-    private bool isSendingProposal;
-
-    private void OpenProposalForm(int moduleId, ModuleStage stage)
-    {
-        proposalFor = (moduleId, stage);
-        proposalSentFor = null;
-        proposalTitle = string.Empty;
-        proposalReason = null;
-        proposalError = null;
-    }
-
-    private async Task SendProposalAsync(int moduleId, ModuleStage stage)
-    {
-        if (isSendingProposal) return;
-        isSendingProposal = true;
-        proposalError = null;
-        try
-        {
-            var response = await Http.PostAsJsonAsync("api/ParameterProposal", new ParameterProposalCreateDto
-            {
-                EnrollmentId = EnrollmentId,
-                ModuleId = moduleId,
-                Stage = stage,
-                Title = proposalTitle,
-                Reason = proposalReason
-            });
-
-            if (response.IsSuccessStatusCode)
-            {
-                proposalFor = null;
-                proposalSentFor = (moduleId, stage);
-            }
-            else
-            {
-                var message = await response.Content.ReadAsStringAsync();
-                proposalError = string.IsNullOrWhiteSpace(message) ? "Não foi possível enviar a proposta." : message.Trim('"');
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Erro ao propor parâmetro: {ex.Message}");
-            proposalError = "Não foi possível enviar a proposta.";
-        }
-        finally
-        {
-            isSendingProposal = false;
-        }
-    }
 
     private int? subParameterParentId;
     private string subParameterTitle = string.Empty;

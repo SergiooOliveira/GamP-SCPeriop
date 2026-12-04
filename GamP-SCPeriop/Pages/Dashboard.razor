@@ -266,7 +266,6 @@
         {
             availableTemplates = await Http.GetFromJsonAsync<List<PathwayTemplate>>("api/PathwayTemplate") ?? new();
             pendingExtensionRequests = (await Http.GetFromJsonAsync<List<ExtensionRequestDto>>("api/ExtensionRequest/pending"))?.Count ?? 0;
-            pendingProposals = (await Http.GetFromJsonAsync<List<ParameterProposalDto>>("api/ParameterProposal/pending"))?.Count ?? 0;
             if (isSupport) teachers = await Http.GetFromJsonAsync<List<SupervisorOptionDto>>("api/User/teachers") ?? new();
             await LoadDashboardData();
 

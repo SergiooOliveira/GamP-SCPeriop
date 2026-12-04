@@ -13,6 +13,12 @@ namespace GamP_SCPeriop.Shared.Data
         public ModuleStage Stage { get; set; }
         public float Weight { get; set; } = 1;
         public bool IsFromTemplate { get; set; }
+
+        // Who added it to a student's copy (null = came from the pathway/template)
+        public int? CreatedById { get; set; }
+
+        // In a student's copy: the pathway component it was cloned from (null for items added later, and for old copies)
+        public int? OriginalComponentId { get; set; }
         public int OrderIndex { get; set; } = 0;
         public int? ParentComponentId { get; set; }
         public ModuleComponent? ParentComponent { get; set; }
