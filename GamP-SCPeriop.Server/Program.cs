@@ -139,7 +139,8 @@ var htmlNoCache = new StaticFileOptions
 {
     OnPrepareResponse = context =>
     {
-        if (context.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+        // Stylesheets are not fingerprinted either: re-check them too, or a deploy keeps showing the old look
+        if (context.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || context.File.Name.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
             context.Context.Response.Headers.CacheControl = "no-cache";
     }
 };

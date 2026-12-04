@@ -81,7 +81,7 @@ namespace GamP_SCPeriop.Server.Controllers
             var enrollments = await _context.Enrollments
                 .AsNoTracking()
                 .Include(e => e.Pathway)
-                    .ThenInclude(p => p!.Professor)
+                .Include(e => e.Supervisor)
                 .Where(e => e.StudentId == studentId)
                 .ToListAsync();
 
@@ -126,7 +126,7 @@ namespace GamP_SCPeriop.Server.Controllers
                         EnrollmentId = enrollment.Id,
                         PathwayId = enrollment.PathwayId,
                         PathwayTitle = enrollment.Pathway?.Title ?? "Sem título",
-                        ProfessorName = enrollment.Pathway?.Professor?.DisplayShortName ?? "Sem supervisor",
+                        ProfessorName = enrollment.Supervisor?.DisplayShortName ?? "Por atribuir", // shown as "Supervisor:" on the student's card
                         StartDate = datasInicio.Any() ? datasInicio.Min() : (DateTime?)null,
                         LimitDate = datasFim.Any() ? datasFim.Max() : (DateTime?)null,
                         AllModulesScheduled = allModulesScheduled,

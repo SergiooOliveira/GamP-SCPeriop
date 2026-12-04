@@ -14,6 +14,7 @@
     --pendente-bg: #F3EADA;
     --por-iniciar: #7A8B90;
     --por-iniciar-bg: #EBEEEC;
+    --em-curso-bg: #E4EBED;
     --star: #D9A441;
 }
 
@@ -298,8 +299,8 @@ code {
     --pendente: #E0B36E;
     --pendente-bg: #3A2E1B;
     --por-iniciar: #7A8B90;
-    --por-iniciar-bg: #EBEEEC;
-    --em-curso-bg: #E4EBED;
+    --por-iniciar-bg: #2B3033;
+    --em-curso-bg: #22343A;
     --star: #D9A441;
 }
 
@@ -349,4 +350,43 @@ body * {
 
 .card.border-status-danger {
     border-color: var(--reproved) !important;
+}
+/* Dark mode contrast fixes (found by checking every page) */
+[data-bs-theme="dark"] .status-em-curso {
+    color: var(--brand);
+}
+
+/* Bootstrap's fixed grey is too dark on dark cards */
+[data-bs-theme="dark"] .text-secondary {
+    color: var(--ink-soft) !important;
+}
+
+/* .text-dark turns light in dark mode (rule above), but on solid bright backgrounds it must stay dark */
+[data-bs-theme="dark"] .btn-warning.text-dark,
+[data-bs-theme="dark"] .btn-info.text-dark,
+[data-bs-theme="dark"] .bg-warning.text-dark:not([class*="bg-opacity"]),
+[data-bs-theme="dark"] .bg-info.text-dark:not([class*="bg-opacity"]) {
+    color: #1B1C1E !important;
+}
+
+/* Grade buttons: brighter outlines so the options read on dark cards */
+[data-bs-theme="dark"] .btn-outline-danger {
+    --bs-btn-color: var(--bs-danger-text-emphasis);
+    --bs-btn-border-color: var(--bs-danger-text-emphasis);
+    --bs-btn-disabled-color: var(--bs-danger-text-emphasis);
+    --bs-btn-disabled-border-color: var(--bs-danger-text-emphasis);
+}
+
+[data-bs-theme="dark"] .btn-outline-success {
+    --bs-btn-color: var(--bs-success-text-emphasis);
+    --bs-btn-border-color: var(--bs-success-text-emphasis);
+    --bs-btn-disabled-color: var(--bs-success-text-emphasis);
+    --bs-btn-disabled-border-color: var(--bs-success-text-emphasis);
+}
+
+[data-bs-theme="dark"] .btn-outline-secondary {
+    --bs-btn-color: var(--ink-soft);
+    --bs-btn-border-color: var(--line);
+    --bs-btn-disabled-color: var(--ink-soft);
+    --bs-btn-disabled-border-color: var(--line);
 }
