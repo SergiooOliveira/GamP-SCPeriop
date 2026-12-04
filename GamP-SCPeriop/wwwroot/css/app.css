@@ -411,6 +411,7 @@ body * {
 .merge-chip { background: var(--bs-success-bg-subtle); border: 1px solid var(--bs-success-border-subtle); color: var(--bs-body-color); }
 .merge-drop { border: 2px dashed var(--bs-primary); background: var(--bs-primary-bg-subtle); }
 .merge-card[draggable="true"] { cursor: grab; }
-@media (min-width: 992px) { .merge-panel { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; } }
+/* sticks just under the app's sticky top bar (about 160px tall on desktop) */
+@media (min-width: 992px) { .merge-panel { position: sticky; top: 11rem; max-height: calc(100vh - 12rem); overflow-y: auto; } }
 .merge-weights { border: 1px solid var(--bs-warning-border-subtle); background: var(--bs-warning-bg-subtle); }
 .merge-weights .table { --bs-table-bg: transparent; }
