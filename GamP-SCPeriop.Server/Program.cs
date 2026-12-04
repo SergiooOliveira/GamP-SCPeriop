@@ -69,7 +69,7 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<PathwayService>();
 builder.Services.AddScoped<ExtensionRequestService>();
-builder.Services.AddScoped<SubParameterService>();
+builder.Services.AddScoped<ModuleEditService>();
 builder.Services.AddHostedService<SupervisorReminderService>();
 builder.Services.AddScoped<DbSeeder>();
 

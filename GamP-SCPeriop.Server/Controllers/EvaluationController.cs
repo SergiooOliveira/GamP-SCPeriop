@@ -17,35 +17,12 @@ namespace GamP_SCPeriop.Server.Controllers
         private readonly AppDbContext _context;
         private readonly BadgeService _badgeService;
         private readonly AccessService _access;
-        private readonly SubParameterService _subParameters;
 
-        public EvaluationController(AppDbContext context, BadgeService badgeService, AccessService access, SubParameterService subParameters)
+        public EvaluationController(AppDbContext context, BadgeService badgeService, AccessService access)
         {
             _context = context;
             _badgeService = badgeService;
             _access = access;
-            _subParameters = subParameters;
-        }
-
-        // Break one of this student's items into sub-parameters, or remove one added here: whoever grades the student
-        [HttpPost("enrollment/{enrollmentId}/component/{parentId}/sub-parameters")]
-        [Authorize(Roles = Roles.Staff)]
-        public async Task<IActionResult> AddSubParameter(int enrollmentId, int parentId, [FromBody] string title)
-        {
-            if (!await _access.CanGradeEnrollmentAsync(User, enrollmentId)) return Forbid();
-
-            var (_, error) = await _subParameters.AddAsync(enrollmentId, parentId, title, EvaluationWindow.TodayInPortugal(DateTime.UtcNow));
-            return error == null ? Ok() : BadRequest(error);
-        }
-
-        [HttpDelete("enrollment/{enrollmentId}/sub-parameters/{componentId}")]
-        [Authorize(Roles = Roles.Staff)]
-        public async Task<IActionResult> RemoveSubParameter(int enrollmentId, int componentId)
-        {
-            if (!await _access.CanGradeEnrollmentAsync(User, enrollmentId)) return Forbid();
-
-            var error = await _subParameters.RemoveAsync(enrollmentId, componentId, EvaluationWindow.TodayInPortugal(DateTime.UtcNow));
-            return error == null ? Ok() : BadRequest(error);
         }
 
         // 1. CARREGAR A PÁGINA: Devolve o aluno, o percurso e as notas
