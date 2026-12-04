@@ -263,7 +263,10 @@ namespace GamP_SCPeriop.Server.Data
             // 7. Extension requests, through the same service as the app: one pending, one approved with another date, one rejected
             var extensionCount = await SeedExtensionRequestsAsync(extensionCandidates);
 
-            // 8. Warnings to the Teachers about students without a supervisor (same job the server runs daily)
+            // 8. Module proposals for the review and merge screens
+            var proposalCount = await SeedModuleProposalsAsync();
+
+            // 9. Warnings to the Teachers about students without a supervisor (same job the server runs daily)
             await SupervisorReminderJob.RunAsync(_context, _today);
 
             return new SeedSummary
@@ -277,6 +280,7 @@ namespace GamP_SCPeriop.Server.Data
                 Enrollments = enrollmentCount,
                 WithoutSupervisor = unassignedCount,
                 ExtensionRequests = extensionCount,
+                ModuleProposals = proposalCount,
                 Evaluations = evaluationCount,
                 Badges = badgeCount,
                 BadgesEarned = userBadgeCount,
@@ -529,6 +533,86 @@ namespace GamP_SCPeriop.Server.Data
             return picked.Count;
         }
 
+        /// <summary>
+        /// Module proposals through the same services as the app, all on one module of one pathway: two supervisors
+        /// propose the same idea in different words (both already sent to Support by the teacher), a third proposal still
+        /// waits for the teacher, and the teacher proposes a weight change straight to Support.
+        /// </summary>
+        private async Task<int> SeedModuleProposalsAsync()
+        {
+            // Seed edits ignore stage end dates (the past date): the samples are about proposals, not about locked stages
+            var asOf = new DateTime(2000, 1, 1);
+            var edits = new ModuleEditService(_context);
+            var proposals = new ModuleProposalService(_context);
+
+            var enrollments = await _context.Enrollments
+                .Where(e => e.SupervisorId != null)
+                .OrderBy(e => e.Id)
+                .Select(e => new { e.Id, e.PathwayId, SupervisorId = e.SupervisorId!.Value, e.Pathway!.ProfessorId })
+                .ToListAsync();
+            var group = enrollments.GroupBy(e => e.PathwayId).OrderByDescending(g => g.Count()).FirstOrDefault();
+            if (group == null || group.Count() < 2) return 0;
+
+            var first = group.First();
+            var second = group.FirstOrDefault(e => e.SupervisorId != first.SupervisorId) ?? group.ElementAt(1);
+            var others = group.Where(e => e.Id != first.Id && e.Id != second.Id).ToList();
+            var third = others.FirstOrDefault() ?? first;
+            var fourth = others.Skip(1).FirstOrDefault() ?? second;
+
+            // The pathway module everyone edits: the first one with graded Prática Assistida items
+            var originalId = await _context.Modules
+                .Where(m => m.PathwayId == first.PathwayId && m.Components.Count(c => c.Stage == ModuleStage.PraticaAssistida && c.Weight > 0 && c.ParentComponentId == null) >= 2)
+                .OrderBy(m => m.OrderIndex).Select(m => (int?)m.Id).FirstOrDefaultAsync();
+            if (originalId == null) return 0;
+
+            async Task<int?> CopyOf(int enrollmentId) => await _context.EnrollmentModules
+                .Where(em => em.EnrollmentId == enrollmentId && em.Module!.OriginalModuleId == originalId)
+                .Select(em => (int?)em.ModuleId).FirstOrDefaultAsync();
+
+            async Task<int?> EditAndProposeAsync(int enrollmentId, Editor editor, Action<StageTreeDto> change)
+            {
+                var moduleId = await CopyOf(enrollmentId);
+                if (moduleId == null) return null;
+                var tree = await edits.LoadAsync(enrollmentId, moduleId.Value, editor, asOf);
+                var stage = tree?.Stages.FirstOrDefault(s => s.Stage == ModuleStage.PraticaAssistida);
+                if (tree == null || stage == null || stage.Items.Count(i => i.Weight > 0) < 2) return null;
+
+                change(stage);
+                if (await edits.SaveAsync(enrollmentId, moduleId.Value, tree, editor, asOf) != null) return null;
+                return (await proposals.ProposeAsync(enrollmentId, moduleId.Value, editor)).Id;
+            }
+
+            ItemTreeDto Item(string title, params string[] children) =>
+                new() { Title = title, Children = children.Select(c => new ItemTreeDto { Title = c }).ToList() };
+
+            var count = 0;
+            var p1 = await EditAndProposeAsync(first.Id, new Editor(first.SupervisorId, UserRole.Supervisor),
+                s => s.Items[0].Children.Add(Item("Confirmar a contagem em voz alta")));
+            if (p1 != null) { count++; await proposals.ForwardAsync(p1.Value, "Faz sentido para todos os blocos.", first.ProfessorId); }
+
+            var p2 = await EditAndProposeAsync(second.Id, new Editor(second.SupervisorId, UserRole.Supervisor), s =>
+            {
+                s.Items[0].Children.Add(Item("Contar as compressas em voz alta"));
+                s.Items.Add(Item("Segurança do doente", "Verificar a pulseira de identificação"));
+            });
+            if (p2 != null) { count++; await proposals.ForwardAsync(p2.Value, null, second.ProfessorId); }
+
+            var p3 = await EditAndProposeAsync(third.Id, new Editor(third.SupervisorId, UserRole.Supervisor),
+                s => s.Items.Add(Item("Comunicação com a equipa")));
+            if (p3 != null) count++;
+
+            var p4 = await EditAndProposeAsync(fourth.Id, new Editor(fourth.ProfessorId, UserRole.Teacher), s =>
+            {
+                var graded = s.Items.Where(i => i.Weight > 0).ToList();
+                var shift = Math.Min(10f, graded[1].Weight);
+                graded[0].Weight += shift;
+                graded[1].Weight -= shift;
+            });
+            if (p4 != null) count++;
+
+            return count;
+        }
+
         #region Test data
 
         private static readonly string[] SupportNames =
@@ -717,6 +801,7 @@ namespace GamP_SCPeriop.Server.Data
         public int Enrollments { get; set; }
         public int WithoutSupervisor { get; set; }
         public int ExtensionRequests { get; set; }
+        public int ModuleProposals { get; set; }
         public int Evaluations { get; set; }
         public int Badges { get; set; }
         public int BadgesEarned { get; set; }
@@ -725,6 +810,6 @@ namespace GamP_SCPeriop.Server.Data
         public override string ToString() =>
             $"{Support} support, {Teachers} teachers, {Supervisors} supervisors, {Students} students, {Templates} templates, {Pathways} pathways, " +
             $"{Enrollments} enrollments ({WithoutSupervisor} without supervisor), {Evaluations} evaluations, " +
-            $"{ExtensionRequests} extension requests, {BadgesEarned}/{Badges} badges earned";
+            $"{ExtensionRequests} extension requests, {ModuleProposals} module proposals, {BadgesEarned}/{Badges} badges earned";
     }
 }
