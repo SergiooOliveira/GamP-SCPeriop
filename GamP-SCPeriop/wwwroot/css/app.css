@@ -182,9 +182,18 @@ code {
 
 /* Mobile only */
 @media (max-width: 575.98px) {
+    /* Everything is sized in rem, so this shrinks text, headings, buttons and spacing together */
+    html {
+        font-size: 14px;
+    }
+
+    /* iPhones zoom into fields under 16px when tapped */
+    input, select, textarea {
+        font-size: 16px !important;
+    }
+
     .max-width-container {
         padding: 1rem;
-        font-size: 0.875rem;
     }
 }
 
