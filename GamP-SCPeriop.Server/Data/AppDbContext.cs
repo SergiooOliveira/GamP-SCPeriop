@@ -41,6 +41,7 @@ namespace GamP_SCPeriop.Server.Data
         public DbSet<EnrollmentModule> EnrollmentModules { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<DeadlineExtensionRequest> DeadlineExtensionRequests { get; set; }
+        public DbSet<ParameterProposal> ParameterProposals { get; set; }
         public DbSet<ComponentEvaluation> ComponentEvaluations { get; set; }
         public DbSet<ModuleStageTimelineDto> ModuleStageTimelines { get; set; }
         public DbSet<Badge> Badges { get; set; }
@@ -86,6 +87,20 @@ namespace GamP_SCPeriop.Server.Data
                     .HasForeignKey(r => r.DecidedById)
                     .OnDelete(DeleteBehavior.Restrict);
                 entity.HasIndex(r => new { r.EnrollmentId, r.ModuleId, r.Stage, r.Status });
+            });
+
+            modelBuilder.Entity<ParameterProposal>(entity =>
+            {
+                entity.HasOne(p => p.Enrollment).WithMany()
+                    .HasForeignKey(p => p.EnrollmentId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<User>().WithMany()
+                    .HasForeignKey(p => p.ProposedById)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<User>().WithMany()
+                    .HasForeignKey(p => p.DecidedById)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasIndex(p => p.Status);
             });
 
             modelBuilder.Entity<Notification>()

@@ -1,0 +1,213 @@
+@using GamP_SCPeriop.Shared.Entity.Model
+@using GamP_SCPeriop.Shared.Enum
+@inject HttpClient Http
+
+@* Permanent parameter proposals: the teacher rejects or sends them to Support; Support adds them to a template *@
+
+<div class="mt-5 mb-4">
+    <h4 class="fw-bold mb-1">Propostas de parâmetros</h4>
+    <p class="text-muted small mb-0">
+        Os supervisores propõem parâmetros novos para os próximos percursos. Pode recusar ou enviar ao Suporte, que decide se entram no molde.
+        Os percursos que já existem não mudam.
+    </p>
+</div>
+
+@if (isLoading)
+{
+    <div class="text-center p-4"><div class="spinner-border text-primary" role="status"></div></div>
+}
+else if (loadError != null)
+{
+    <div class="alert alert-danger border-0 shadow-sm">@loadError</div>
+}
+else
+{
+    @if (!pending.Any())
+    {
+        <div class="card border-0 shadow-sm p-4 text-center text-muted" style="border-radius: 16px;">Não há propostas por decidir.</div>
+    }
+    <div class="d-flex flex-column gap-3">
+        @foreach (var proposal in pending)
+        {
+            <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+                <div class="card-body p-4">
+                    @ProposalHeader(proposal)
+                    <input class="form-control form-control-sm mb-2" maxlength="500" placeholder="Nota (opcional)" aria-label="Nota"
+                           value="@NoteOf(proposal.Id)" @onchange="e => notes[proposal.Id] = e.Value?.ToString()" />
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-sm btn-success rounded-pill px-3" disabled="@isBusy" @onclick="() => ActAsync(proposal, Forward)">
+                            <i class="bi bi-send me-1"></i>Enviar ao Suporte
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger rounded-pill px-3" disabled="@isBusy" @onclick="() => ActAsync(proposal, Reject)">
+                            <i class="bi bi-x-lg me-1"></i>Recusar
+                        </button>
+                    </div>
+                    @ErrorOf(proposal.Id)
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (IsSupport)
+    {
+        <div class="mt-5 mb-3">
+            <h5 class="fw-bold mb-1">Para os moldes</h5>
+            <p class="text-muted small mb-0">Propostas que os professores enviaram. Escolha o módulo do molde onde o parâmetro entra; os pesos da fase são ajustados para continuarem a somar 100%.</p>
+        </div>
+        @if (!forwarded.Any())
+        {
+            <div class="card border-0 shadow-sm p-4 text-center text-muted" style="border-radius: 16px;">Não há propostas para os moldes.</div>
+        }
+        <div class="d-flex flex-column gap-3">
+            @foreach (var proposal in forwarded)
+            {
+                <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+                    <div class="card-body p-4">
+                        @ProposalHeader(proposal)
+                        @if (!string.IsNullOrWhiteSpace(proposal.TeacherNote))
+                        {
+                            <p class="small mb-3"><i class="bi bi-person-video3 me-1"></i>Professor: <span class="fst-italic">“@proposal.TeacherNote”</span></p>
+                        }
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small mb-1" for="tpl-@proposal.Id">Módulo do molde</label>
+                                <select id="tpl-@proposal.Id" class="form-select form-select-sm" value="@TargetOf(proposal)"
+                                        @onchange="e => targets[proposal.Id] = int.TryParse(e.Value?.ToString(), out var v) ? v : 0">
+                                    <option value="0">— Escolha —</option>
+                                    @foreach (var option in templateModules)
+                                    {
+                                        <option value="@option.Id">@option.TemplateTitle · @option.ModuleTitle</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small mb-1" for="title-@proposal.Id">Nome no molde</label>
+                                <input id="title-@proposal.Id" class="form-control form-control-sm" maxlength="200"
+                                       value="@(titles.GetValueOrDefault(proposal.Id) ?? proposal.Title)" @onchange="e => titles[proposal.Id] = e.Value?.ToString()" />
+                            </div>
+                        </div>
+                        <input class="form-control form-control-sm mb-2" maxlength="500" placeholder="Nota ao recusar (opcional)" aria-label="Nota"
+                               value="@NoteOf(proposal.Id)" @onchange="e => notes[proposal.Id] = e.Value?.ToString()" />
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-sm btn-success rounded-pill px-3" disabled="@(isBusy || TargetOf(proposal) == 0)" @onclick="() => ActAsync(proposal, Accept)">
+                                <i class="bi bi-plus-lg me-1"></i>Adicionar ao molde
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger rounded-pill px-3" disabled="@isBusy" @onclick="() => ActAsync(proposal, Reject)">
+                                <i class="bi bi-x-lg me-1"></i>Recusar
+                            </button>
+                        </div>
+                        @ErrorOf(proposal.Id)
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public bool IsSupport { get; set; }
+
+    private List<ParameterProposalDto> pending = new();
+    private List<ParameterProposalDto> forwarded = new();
+    private List<TemplateModuleOptionDto> templateModules = new();
+    private readonly Dictionary<int, string?> notes = new();
+    private readonly Dictionary<int, string?> titles = new();
+    private readonly Dictionary<int, int> targets = new();
+    private readonly Dictionary<int, string> errors = new();
+    private bool isLoading = true;
+    private bool isBusy;
+    private string? loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            pending = await Http.GetFromJsonAsync<List<ParameterProposalDto>>("api/ParameterProposal/pending") ?? new();
+            if (IsSupport)
+            {
+                forwarded = await Http.GetFromJsonAsync<List<ParameterProposalDto>>("api/ParameterProposal/forwarded") ?? new();
+                templateModules = await Http.GetFromJsonAsync<List<TemplateModuleOptionDto>>("api/ParameterProposal/template-modules") ?? new();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro a carregar propostas: {ex.Message}");
+            loadError = "Não foi possível carregar as propostas.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private RenderFragment ProposalHeader(ParameterProposalDto p) => __builder =>
+    {
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+            <div>
+                <h6 class="fw-bold mb-0">@p.Title</h6>
+                <small class="text-muted">@p.ModuleTitle · @p.Stage.DisplayName() · visto em @p.StudentName (@p.PathwayTitle)</small>
+            </div>
+            <small class="text-muted">Proposto por @p.ProposedByName</small>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(p.Reason))
+        {
+            <p class="small text-secondary fst-italic mb-3">“@p.Reason”</p>
+        }
+    };
+
+    private RenderFragment ErrorOf(int id) => __builder =>
+    {
+        @if (errors.TryGetValue(id, out var error))
+        {
+            <div class="text-danger small mt-2">@error</div>
+        }
+    };
+
+    private string? NoteOf(int id) => notes.GetValueOrDefault(id);
+
+    // Preselect the template module with the same name as the student's module (pathways do not record their template)
+    private int TargetOf(ParameterProposalDto p) =>
+        targets.TryGetValue(p.Id, out var chosen) ? chosen
+        : templateModules.FirstOrDefault(m => string.Equals(m.ModuleTitle, p.ModuleTitle, StringComparison.OrdinalIgnoreCase))?.Id ?? 0;
+
+    private Task<HttpResponseMessage> Forward(ParameterProposalDto p) =>
+        Http.PutAsJsonAsync($"api/ParameterProposal/{p.Id}/forward", new ParameterProposalNoteDto { Note = NoteOf(p.Id) });
+
+    private Task<HttpResponseMessage> Reject(ParameterProposalDto p) =>
+        Http.PutAsJsonAsync($"api/ParameterProposal/{p.Id}/reject", new ParameterProposalNoteDto { Note = NoteOf(p.Id) });
+
+    private Task<HttpResponseMessage> Accept(ParameterProposalDto p) =>
+        Http.PutAsJsonAsync($"api/ParameterProposal/{p.Id}/accept", new ParameterProposalAcceptDto { ModuleTemplateId = TargetOf(p), Title = titles.GetValueOrDefault(p.Id) });
+
+    private async Task ActAsync(ParameterProposalDto proposal, Func<ParameterProposalDto, Task<HttpResponseMessage>> action)
+    {
+        isBusy = true;
+        errors.Remove(proposal.Id);
+        try
+        {
+            var response = await action(proposal);
+            if (response.IsSuccessStatusCode)
+            {
+                var updated = await response.Content.ReadFromJsonAsync<ParameterProposalDto>();
+                pending.RemoveAll(p => p.Id == proposal.Id);
+                forwarded.RemoveAll(p => p.Id == proposal.Id);
+                // Support sees what a teacher (or Support itself) just forwarded straight away
+                if (IsSupport && updated?.Status == ParameterProposalStatus.Forwarded) forwarded.Insert(0, updated);
+            }
+            else
+            {
+                var message = await response.Content.ReadAsStringAsync();
+                errors[proposal.Id] = string.IsNullOrWhiteSpace(message) ? "Não foi possível guardar." : message.Trim('"');
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro na proposta: {ex.Message}");
+            errors[proposal.Id] = "Não foi possível guardar.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+}

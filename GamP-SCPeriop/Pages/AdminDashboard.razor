@@ -71,6 +71,25 @@
             </div>
         </div>
 
+        <!-- Cartão: Pedidos (prolongamentos e propostas de parâmetros para os moldes) -->
+        <div class="col">
+            <div class="card border-0 h-100 admin-module-card" style="background-color: var(--card-bg)" @onclick='@(() => Nav.NavigateTo("/extension-requests"))'>
+                <div class="card-body p-4 d-flex flex-column">
+                    <div class="mb-4 text-info">
+                        <i class="bi bi-inbox-fill" style="font-size: 2.5rem;"></i>
+                    </div>
+
+                    <h4 class="fw-bold text-dark mb-2" style="line-height: 1.2;">
+                        Pedidos
+                    </h4>
+
+                    <p class="text-secondary small mt-auto mb-0">
+                        Prolongamentos e propostas de parâmetros que os professores enviaram para os moldes.
+                    </p>
+                </div>
+            </div>
+        </div>
+
         <!-- Espaço para futuros módulos (Ex: Gestão de Utilizadores, Configurações Globais) -->
         <!--
         <div class="col">

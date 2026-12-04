@@ -74,6 +74,7 @@ namespace GamP_SCPeriop.Server.Data
             // Order matters: children before parents (several relations are DeleteBehavior.Restrict)
             await _context.UserBadges.ExecuteDeleteAsync();
             await _context.DeadlineExtensionRequests.ExecuteDeleteAsync();
+            await _context.ParameterProposals.ExecuteDeleteAsync();
             await _context.Notifications.ExecuteDeleteAsync();
             await _context.ComponentEvaluations.ExecuteDeleteAsync();
             await _context.EnrollmentModules.ExecuteDeleteAsync();
@@ -261,6 +262,7 @@ namespace GamP_SCPeriop.Server.Data
 
             // 7. Extension requests, through the same service as the app: one pending, one approved with another date, one rejected
             var extensionCount = await SeedExtensionRequestsAsync(extensionCandidates);
+            await SeedParameterProposalsAsync(extensionCandidates);
 
             // 8. Warnings to the Teachers about students without a supervisor (same job the server runs daily)
             await SupervisorReminderJob.RunAsync(_context, _today);
@@ -495,6 +497,36 @@ namespace GamP_SCPeriop.Server.Data
         /// <summary>
         /// Three requests on different enrollments: one pending, one approved with a shorter date than asked, one rejected
         /// </summary>
+        /// <summary>
+        /// Two permanent-parameter proposals: one waiting for the teacher, one already sent on to Support
+        /// </summary>
+        private async Task SeedParameterProposalsAsync(List<ExtensionCandidate> candidates)
+        {
+            var service = new ParameterProposalService(_context);
+            var picked = candidates.GroupBy(c => c.EnrollmentId).Select(g => g.First()).Skip(3).Take(2).ToList();
+            var ideas = new[]
+            {
+                ("Confirmar a identificação do doente com a pulseira", "Vários estudantes esquecem-se deste passo no acolhimento."),
+                ("Verificar a validade dos materiais esterilizados", "Erro frequente nesta fase em todos os estudantes.")
+            };
+
+            for (int i = 0; i < picked.Count; i++)
+            {
+                var c = picked[i];
+                var (proposal, _) = await service.CreateAsync(new ParameterProposalCreateDto
+                {
+                    EnrollmentId = c.EnrollmentId,
+                    ModuleId = c.ModuleId,
+                    Stage = c.Stage,
+                    Title = ideas[i].Item1,
+                    Reason = ideas[i].Item2
+                }, c.SupervisorId);
+
+                if (proposal != null && i == 1)
+                    await service.ForwardAsync(proposal.Id, "Concordo: deve entrar no molde.", c.TeacherId);
+            }
+        }
+
         private async Task<int> SeedExtensionRequestsAsync(List<ExtensionCandidate> candidates)
         {
             var service = new ExtensionRequestService(_context);

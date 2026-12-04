@@ -2,12 +2,14 @@
 @attribute [Authorize(Roles = "Teacher,Support")]
 @using GamP_SCPeriop.Shared.Entity.Model
 @using GamP_SCPeriop.Shared.Enum
+@using GamP_SCPeriop.Shared.Data
+@using GamP_SCPeriop.Components
 @layout TopNavBarLayout
 @inject HttpClient Http
 @inject NavigationManager Nav
 
 <div class="max-width-container mt-3 px-3 pb-5">
-    <button class="btn btn-link text-decoration-none text-muted p-0 fw-semibold mb-3" @onclick='() => Nav.NavigateTo("/dashboard")'>
+    <button class="btn btn-link text-decoration-none text-muted p-0 fw-semibold mb-3" @onclick='() => Nav.NavigateTo(currentUser == null ? "/dashboard" : GamP_SCPeriop.Helpers.RoleHome.For(currentUser.Role))'>
         <i class="bi bi-arrow-left me-2"></i> Voltar ao Dashboard
     </button>
 
@@ -106,9 +108,14 @@
             }
         </div>
     }
+
+    <ParameterProposalsPanel IsSupport="@(currentUser?.Role == UserRole.Support)" />
 </div>
 
 @code {
+    [CascadingParameter]
+    public User? currentUser { get; set; }
+
     private List<ExtensionRequestDto> requests = new();
     private bool isLoading = true;
     private string? loadError;
