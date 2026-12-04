@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GamP-SCPeriop: novidades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a project report for a colleague at the school, calm and exact
+   IDEA the app's own screens: same type, same teal, same rounded cards, laid out as a printed change report
+   PICTURE the four-role ladder (who assigns whom, who grades) drawn large at the top
+   COLOUR app ground grey, white panels, the app's teal as the one leading colour, amber for warnings
+   TYPE Plus Jakarta Sans (the app's face) for everything
+   LAYOUT title and summary across the top, role ladder full width beneath; sections pair text with a screenshot, stacking on phones */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#1b1c1e);--panel:light-dark(#ffffff,#28292b);--ink:light-dark(#1f2328,#e7e8e9);--soft:light-dark(#5b6168,#a7abaf);--line:light-dark(#d9dce0,#3a3b3d);--brand:light-dark(#4d7c8c,#8fb6c4);--brand-bg:light-dark(#e1ecef,#22343a);--warn:light-dark(#8a5a00,#e0b36e);--warn-bg:light-dark(#fff3d6,#3a2e1b);--ok:light-dark(#1f7a4d,#6fb98d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+h2{font-size:clamp(24px,2.8vw,32px);line-height:1.1;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;color:var(--soft);max-width:70ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--soft);white-space:nowrap}
+.pill b{color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:26px}
+.fig-n{background:var(--panel);border-radius:16px;padding:16px 18px}
+.fig-n strong{display:block;font-size:clamp(28px,3.4vw,38px);line-height:1;color:var(--brand)}
+.fig-n span{font-size:14px;color:var(--soft)}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:30px;background:var(--panel);border-radius:20px;overflow:hidden}
+.rung{padding:22px 20px 24px;border-right:1px solid var(--line);position:relative}
+.rung:last-child{border-right:0}
+.rung .tag{display:inline-block;font-weight:700;font-size:13px;color:var(--brand);background:var(--brand-bg);border-radius:8px;padding:3px 10px;margin-bottom:10px}
+.rung h3{font-size:22px}
+.rung ul{margin:8px 0 0;padding-left:18px;font-size:15px;color:var(--soft)}
+.rung li{margin-bottom:4px}
+.rung .arrow{position:absolute;right:-13px;top:26px;width:26px;height:26px;border-radius:50%;background:var(--brand);color:var(--panel);display:grid;place-items:center;font-weight:800;font-size:14px;z-index:1}
+.rung:last-child .arrow{display:none}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;margin-top:22px}
+.links a{color:var(--brand);text-decoration:none;font-weight:600}
+.links a:hover{text-decoration:underline}
+section.band:nth-of-type(even){background:var(--panel)}
+section.band:nth-of-type(even) .shot{background:var(--bg)}
+.pair{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:start;margin-top:28px}
+.pair.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.pair.flip .txt{order:2}
+.shot{margin:0;background:var(--panel);border-radius:16px;padding:10px;border:1px solid var(--line)}
+.shot img{display:block;width:100%;max-width:100%;height:auto;border-radius:10px}
+.shot figcaption{font-size:14px;color:var(--soft);padding:8px 4px 2px}
+.txt ul{padding-left:20px;margin:6px 0 12px}
+.txt li{margin-bottom:6px}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:20px;background:var(--panel);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:600}
+td.y{color:var(--ok);font-weight:700;white-space:nowrap}
+td.n{color:var(--soft);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:22px}
+.box{background:var(--panel);border-radius:16px;padding:18px 20px}
+section.band:nth-of-type(even) .box{background:var(--bg)}
+.box ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+.box li{margin-bottom:6px}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:860px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.rung:nth-child(2){border-right:0}.rung:nth-child(-n+2){border-bottom:1px solid var(--line)}.rung:nth-child(2) .arrow{display:none}}
+@media(max-width:760px){.pair,.pair.flip{grid-template-columns:minmax(0,1fr)}.pair.flip .txt{order:0}}
+@page{size:A4;margin:14mm 12mm}
+@media print{
+:root{color-scheme:light;--bg:#ffffff;--panel:#f3f5f6}
+body{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:12.5px;line-height:1.45;background:#fff}
+.links{display:none}
+.band{padding:10px 0}
+section.band:nth-of-type(even){background:none}
+section.band:nth-of-type(even) .shot,section.band:nth-of-type(even) .box,.shot,.box{background:var(--panel)}
+h1{font-size:30px}
+h2{font-size:21px;margin-top:6px}
+h3{font-size:15px}
+.lede{font-size:14px}
+.figs{margin-top:14px}
+.fig-n strong{font-size:26px}
+.ladder{margin-top:16px;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line)}
+.rung{padding:14px 12px;border-bottom:0!important;border-right:1px solid var(--line)!important}
+.rung:last-child{border-right:0!important}
+.rung h3{font-size:16px}
+.rung ul{font-size:12px}
+.rung .arrow{display:grid!important}
+.rung:last-child .arrow{display:none!important}
+.pair,.pair.flip{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;margin-top:16px}
+.pair.flip .txt{order:1}
+.pair.flip .shot{order:2}
+.box ul{font-size:12.5px}
+.cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.shot{padding:6px}
+.shot figcaption{font-size:11.5px}
+table{font-size:12px}
+th,td{padding:6px 10px}
+figure,.box,.rung,.fig-n,tr,.note,.pair,.ladder,.figs{break-inside:avoid}
+h2,h3{break-after:avoid}
+}
+@media(max-width:520px){.ladder{grid-template-columns:minmax(0,1fr)}.rung{border-right:0;border-bottom:1px solid var(--line)}.rung .arrow{display:none}table{font-size:13px}th,td{padding:8px 8px}}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+  <h1>GamP-SCPeriop: o que mudou</h1>
+  <p class="lede">A plataforma passou a ter quatro papéis que seguem a estrutura real do estágio: o Professor da escola constrói o percurso e escolhe um Supervisor para cada estudante, e só esse Supervisor avalia. Juntam-se pedidos de prolongamento de prazos, avisos de estudantes sem supervisor, correções de segurança e um modo escuro revisto em todas as páginas.</p>
+  <div class="meta">
+    <span class="pill">Estado: <b>pronto a publicar no servidor</b></span>
+    <span class="pill">Dezembro de 2026</span>
+  </div>
+  <div class="figs">
+    <div class="fig-n"><strong>4</strong><span>papéis: Suporte, Professor, Supervisor, Estudante</span></div>
+    <div class="fig-n"><strong>59</strong><span>testes automáticos, todos a passar</span></div>
+    <div class="fig-n"><strong>56</strong><span>verificações de permissões (papel × ação) no servidor</span></div>
+    <div class="fig-n"><strong>16</strong><span>páginas revistas em modo escuro, por papel</span></div>
+  </div>
+
+  <div class="ladder" aria-label="Os quatro papéis">
+    <div class="rung"><span class="tag">Suporte</span><h3>Manutenção</h3><ul><li>Cria as contas</li><li>Vê e corrige tudo para ajudar os utilizadores</li><li>Muda o Professor de um percurso</li></ul><span class="arrow" aria-hidden="true">›</span></div>
+    <div class="rung"><span class="tag">Professor</span><h3>Escola</h3><ul><li>Gere moldes e badges</li><li>Cria percursos e define as datas</li><li>Inscreve estudantes e escolhe o supervisor de cada um</li><li>Vê as notas (só leitura) e decide prolongamentos</li></ul><span class="arrow" aria-hidden="true">›</span></div>
+    <div class="rung"><span class="tag">Supervisor</span><h3>Estágio</h3><ul><li>Vê só os estudantes que lhe foram atribuídos</li><li>Avalia dentro das datas de cada fase</li><li>Pede prolongamento de uma fase</li></ul><span class="arrow" aria-hidden="true">›</span></div>
+    <div class="rung"><span class="tag">Estudante</span><h3>Aluno</h3><ul><li>Vê os seus percursos, notas e badges</li><li>Sabe quem é o seu supervisor</li></ul></div>
+  </div>
+
+  <nav class="links scroll" aria-label="Secções">
+    <a href="#professor">Professor</a><a href="#supervisor">Supervisor</a><a href="#estudante">Estudante e Suporte</a><a href="#permissoes">Permissões</a><a href="#escuro">Modo escuro</a><a href="#seguranca">Segurança</a><a href="#ferramentas">Ferramentas</a><a href="#falta">O que falta</a>
+  </nav>
+</div>
+</header>
+
+<section class="band" id="professor">
+<div class="wrap">
+  <h2>O Professor gere o percurso e escolhe quem avalia</h2>
+  <p>Os antigos "Admin" passam a Professor. Ao entrar, o Professor vê os seus percursos, os seus estudantes e o que precisa de decisão.</p>
+
+  <div class="pair">
+    <div class="txt">
+      <h3>Painel com o que está pendente</h3>
+      <ul>
+        <li>Faixa no topo com os pedidos de prolongamento por decidir.</li>
+        <li>Só aparecem os percursos e estudantes deste Professor.</li>
+        <li>Cada percurso de cada estudante mostra o seu estado, incluindo o novo "Sem supervisor".</li>
+      </ul>
+    </div>
+    <figure class="shot"><img src="img/01-professor-dashboard.jpg" alt="Painel do Professor com a faixa de pedidos de prolongamento, os cartões dos percursos e a tabela de estudantes"><figcaption>Painel do Professor.</figcaption></figure>
+  </div>
+
+  <div class="pair flip">
+    <figure class="shot"><img src="img/03-supervisor-per-student.jpg" alt="Lista de estudantes inscritos num percurso, cada um com um seletor de supervisor; o último sem supervisor tem um aviso amarelo"><figcaption>Um supervisor por estudante, escolhido na lista do percurso.</figcaption></figure>
+    <div class="txt">
+      <h3>Supervisor escolhido por estudante</h3>
+      <ul>
+        <li>No mesmo percurso, cada estudante pode ter um supervisor diferente.</li>
+        <li>Pode ser escolhido na inscrição ou mais tarde; o supervisor recebe uma notificação.</li>
+        <li>Sem supervisor, o percurso do estudante não pode começar e nada pode ser avaliado. O aviso amarelo mostra-o.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pair">
+    <div class="txt">
+      <h3>Avisos antes de o estágio começar</h3>
+      <p>Uma tarefa diária no servidor avisa o Professor sobre estudantes sem supervisor: 7 dias antes do início, 1 dia antes e no próprio dia. Cada aviso é enviado uma só vez.</p>
+      <p>Os pedidos de prolongamento chegam também como notificação.</p>
+    </div>
+    <figure class="shot"><img src="img/02-professor-notifications.jpg" alt="Notificações do Professor: um percurso que não pode começar por falta de supervisor e três pedidos de prolongamento"><figcaption>Notificações do Professor.</figcaption></figure>
+  </div>
+
+  <div class="pair flip">
+    <figure class="shot"><img src="img/04-extension-requests.jpg" alt="Página de pedidos de prolongamento com um pedido e os botões Aprovar, Aprovar com outra data e Recusar"><figcaption>Pedidos de prolongamento: aprovar, aprovar com outra data ou recusar.</figcaption></figure>
+    <div class="txt">
+      <h3>Decidir prolongamentos</h3>
+      <ul>
+        <li>Cada pedido mostra o estudante, a fase, a data atual, a data pedida e o motivo.</li>
+        <li>O Professor aprova, aprova com outra data (por exemplo 3 dias em vez de 5) ou recusa com uma nota.</li>
+        <li>Ao aprovar, a nova data passa a valer, mesmo numa fase que já tinha fechado.</li>
+        <li>O supervisor recebe a decisão como notificação.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pair">
+    <div class="txt">
+      <h3>Notas em modo de consulta</h3>
+      <p>O Professor vê as notas dos seus estudantes para ajustar o percurso, mas não avalia: só o supervisor atribuído o faz. A página indica-o e não tem botões de guardar.</p>
+    </div>
+    <figure class="shot"><img src="img/05-professor-read-only.jpg" alt="Ficha de avaliação vista pelo Professor, com o supervisor indicado e a mensagem Modo de consulta"><figcaption>A ficha de avaliação vista pelo Professor.</figcaption></figure>
+  </div>
+</div>
+</section>
+
+<section class="band" id="supervisor">
+<div class="wrap">
+  <h2>O Supervisor vê só os seus estudantes e pode pedir mais tempo</h2>
+
+  <div class="pair">
+    <div class="txt">
+      <h3>"Os meus estudantes"</h3>
+      <p>A página inicial do Supervisor lista apenas os estudantes que lhe foram atribuídos, com o percurso e o estado. Um clique abre a ficha de avaliação.</p>
+      <p>O Supervisor já não altera a estrutura dos percursos nem as datas: isso é do Professor.</p>
+    </div>
+    <figure class="shot"><img src="img/06-supervisor-students.jpg" alt="Lista Os meus estudantes do Supervisor com estudante, percurso, estado e botão Avaliar"><figcaption>Página inicial do Supervisor.</figcaption></figure>
+  </div>
+
+  <div class="pair flip">
+    <figure class="shot"><img src="img/08-request-form.jpg" alt="Formulário Pedir prolongamento numa fase já encerrada, com nova data de fim e motivo"><figcaption>Pedir prolongamento numa fase.</figcaption></figure>
+    <div class="txt">
+      <h3>Pedir prolongamento</h3>
+      <ul>
+        <li>Em cada fase com data de fim há o botão "Pedir prolongamento".</li>
+        <li>O Supervisor escolhe a nova data e, se quiser, escreve o motivo.</li>
+        <li>Se a fase já terminou, a data sugerida conta a partir de hoje.</li>
+        <li>Só pode haver um pedido pendente por fase.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pair">
+    <div class="txt">
+      <h3>Estado do pedido na própria fase</h3>
+      <p>Depois de enviado, a fase mostra "Prolongamento pedido até…", e mais tarde "aprovado até…" ou "recusado".</p>
+    </div>
+    <figure class="shot"><img src="img/07-request-pending.jpg" alt="Fase de avaliação com a etiqueta Prolongamento pedido até 10/12/2026"><figcaption>Pedido pendente numa fase.</figcaption></figure>
+  </div>
+
+  <div class="pair flip">
+    <figure class="shot"><img src="img/09-no-dates-yet.jpg" alt="Ficha de um estudante cujo percurso ainda não tem datas: aviso no topo e a fase marcada Datas por definir pelo professor"><figcaption>Estudante novo, antes de o Professor definir as datas.</figcaption></figure>
+    <div class="txt">
+      <h3>Ver o percurso antes das datas</h3>
+      <p>Antes, um supervisor que abria um estudante recém-atribuído via uma página vazia se as datas não estivessem definidas. Agora vê todos os módulos, fases e parâmetros, para saber o que vai mostrar ao estudante, com o aviso de que a avaliação abre quando as datas forem definidas.</p>
+      <p>O servidor também recusa avaliar uma fase sem datas.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="estudante">
+<div class="wrap">
+  <h2>O Estudante sabe quem o supervisiona, e o Suporte vê tudo</h2>
+  <div class="pair">
+    <div class="txt">
+      <h3>Estudante</h3>
+      <p>O cartão de cada percurso mostra o supervisor atribuído. Antes mostrava o dono do percurso, que agora é o Professor.</p>
+      <h3 style="margin-top:22px">Suporte</h3>
+      <p>Um painel próprio com moldes, gestão de contas e acesso a todos os percursos. Ao criar um percurso, o Suporte escolhe o Professor responsável.</p>
+    </div>
+    <figure class="shot"><img src="img/10-student-card.jpg" alt="Página Os Meus Percursos do Estudante com o cartão do percurso a indicar o supervisor"><figcaption>Cartão do percurso visto pelo Estudante.</figcaption></figure>
+  </div>
+  <div class="pair flip">
+    <figure class="shot"><img src="img/11-support-home.jpg" alt="Painel de Suporte com três cartões: Pathway Templates, Gestão de Utilizadores e Percursos e Estudantes"><figcaption>Painel de Suporte.</figcaption></figure>
+    <div class="txt">
+      <h3>Contas e sessões</h3>
+      <ul>
+        <li>Só o Suporte cria contas (mais tarde, poderão vir do sistema da escola).</li>
+        <li>A conta de Suporte é criada a partir da configuração do servidor, sem palavra-passe no código.</li>
+        <li>Depois da mudança, todos voltam a iniciar sessão: as sessões antigas de "Admin" deixam de dar acesso.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="permissoes">
+<div class="wrap">
+  <h2>Quem pode fazer o quê</h2>
+  <p>Estas regras são verificadas no servidor (as páginas só escondem o que cada papel não pode fazer) e foram testadas chamada a chamada com uma conta de cada papel.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Ação</th><th>Suporte</th><th>Professor</th><th>Supervisor</th><th>Estudante</th></tr></thead>
+    <tbody>
+      <tr><td>Criar contas</td><td class="y">Sim</td><td class="n">Não</td><td class="n">Não</td><td class="n">Não</td></tr>
+      <tr><td>Moldes e badges</td><td class="y">Sim</td><td class="y">Sim</td><td class="n">Não</td><td class="n">Não</td></tr>
+      <tr><td>Criar percursos, mudar estrutura e datas</td><td class="y">Sim</td><td class="y">Os seus</td><td class="n">Não</td><td class="n">Não</td></tr>
+      <tr><td>Inscrever e escolher supervisor</td><td class="y">Sim</td><td class="y">Os seus</td><td class="n">Não</td><td class="n">Não</td></tr>
+      <tr><td>Avaliar</td><td class="y">Sim*</td><td class="n">Não</td><td class="y">Os atribuídos*</td><td class="n">Não</td></tr>
+      <tr><td>Ver notas</td><td class="y">Todas</td><td class="y">Dos seus percursos</td><td class="y">Dos atribuídos</td><td class="y">As suas</td></tr>
+      <tr><td>Pedir prolongamento</td><td class="y">Sim</td><td class="n">Não</td><td class="y">Os atribuídos</td><td class="n">Não</td></tr>
+      <tr><td>Decidir prolongamento</td><td class="y">Sim</td><td class="y">Os seus</td><td class="n">Não</td><td class="n">Não</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:10px;font-size:14px;color:var(--soft)">* Só com supervisor atribuído e dentro das datas da fase: avalia-se do dia de início ao dia de fim, e a nota fica definitiva a partir do dia seguinte.</p>
+</div>
+</section>
+
+<section class="band" id="escuro">
+<div class="wrap">
+  <h2>Modo escuro revisto em todas as páginas</h2>
+  <div class="pair">
+    <div class="txt">
+      <p>O tema escolhido fica guardado no navegador. Todas as páginas foram verificadas em modo escuro com cada papel, medindo o contraste de todo o texto visível. Corrigido:</p>
+      <ul>
+        <li>Separadores das fases que ainda não chegaram (cinzento sobre cinzento).</li>
+        <li>Botão de nota "Acima da Média" selecionado, quase invisível.</li>
+        <li>Etiquetas de estado "Em curso" e "Por iniciar" com fundo claro.</li>
+        <li>Botões de nota, textos cinzentos, etiquetas de papel e o botão dos moldes.</li>
+      </ul>
+      <p>Depois de cada atualização do servidor, os navegadores voltam a ir buscar os estilos, para ninguém ficar com o aspeto antigo.</p>
+    </div>
+    <figure class="shot"><img src="img/12-dark-mode.jpg" alt="Ficha de avaliação em modo escuro com separadores de fase e botões de nota legíveis"><figcaption>Ficha de avaliação em modo escuro.</figcaption></figure>
+  </div>
+</div>
+</section>
+
+<section class="band" id="seguranca">
+<div class="wrap">
+  <h2>Segurança e fiabilidade</h2>
+  <div class="cols">
+    <div class="box"><h3>Acessos</h3><ul>
+      <li>Cada pedido ao servidor confirma o papel e se os dados pertencem a quem pede.</li>
+      <li>O relatório PDF de um estudante e os módulos só mostram os percursos de quem pede, não os de outros professores.</li>
+      <li>Limite de tentativas de login e bloqueio temporário da conta após 5 falhas.</li>
+    </ul></div>
+    <div class="box"><h3>Configuração</h3><ul>
+      <li>Chaves e palavras-passe fora do repositório público.</li>
+      <li>A chave das sessões foi substituída e a base de dados deixou de estar exposta à internet.</li>
+      <li>Erros não mostram detalhes técnicos aos utilizadores.</li>
+    </ul></div>
+    <div class="box"><h3>Ficheiros e avaliações</h3><ul>
+      <li>Ficheiros enviados verificados (PDF e Word, até 10 MB) e só descarregáveis com sessão iniciada.</li>
+      <li>As notas fecham pelo período de avaliação de cada fase, definido pelo Professor.</li>
+      <li>A atualização da base de dados foi testada antes numa base de teste com dados no formato antigo.</li>
+    </ul></div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="ferramentas">
+<div class="wrap">
+  <h2>Ferramentas de desenvolvimento</h2>
+  <div class="cols">
+    <div class="box"><h3>Dados de teste</h3><ul>
+      <li>1 Suporte, 2 Professores, 5 Supervisores e 20 Estudantes, com moldes, percursos, notas, badges e pedidos de prolongamento.</li>
+      <li>Um script repõe estes dados em qualquer computador.</li>
+    </ul></div>
+    <div class="box"><h3>Painel de testes</h3><ul>
+      <li>Entrar como qualquer utilizador sem login, agrupados pelos quatro papéis.</li>
+      <li>Só existe em desenvolvimento; desligado no servidor.</li>
+    </ul></div>
+    <div class="box"><h3>Testes automáticos</h3><ul>
+      <li>59 testes para permissões, prolongamentos, avisos, estados e contas.</li>
+      <li>Correm em poucos segundos.</li>
+    </ul></div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="falta">
+<div class="wrap">
+  <h2>O que falta</h2>
+  <div class="cols">
+    <div class="box"><h3>Para publicar</h3><ul>
+      <li>Cópia de segurança da base de dados e envio da nova versão para o servidor.</li>
+      <li>Atribuir o Professor certo aos 2 percursos que já existem.</li>
+    </ul></div>
+    <div class="box"><h3>Próximos passos</h3><ul>
+      <li>HTTPS, quando a escola atribuir um domínio.</li>
+      <li>Ecrã para o Suporte mudar o Professor de um percurso (hoje só pelo servidor).</li>
+      <li>Login dedicado para a aplicação na base de dados.</li>
+      <li>Criar as contas a partir do sistema da escola.</li>
+    </ul></div>
+  </div>
+  <p class="note">Os nomes, emails e notas que aparecem nas imagens são dados de teste.</p>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">GamP-SCPeriop · Universidade do Minho · relatório de alterações, dezembro de 2026</div></footer>
+</body>
+</html>
