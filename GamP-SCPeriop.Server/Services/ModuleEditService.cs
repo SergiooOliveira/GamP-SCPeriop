@@ -171,7 +171,8 @@ namespace GamP_SCPeriop.Server.Services
             }
         }
 
-        private static string? CheckWeights(StageTreeDto stage)
+        /// <summary>Graded main items of a stage, and graded sub-items of each group, must total 100% (descriptive items never count)</summary>
+        public static string? CheckWeights(StageTreeDto stage)
         {
             var graded = stage.Items.Where(i => i.Weight > 0).ToList();
             if (graded.Any() && !IsHundred(graded.Sum(i => i.Weight)))
