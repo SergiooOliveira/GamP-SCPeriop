@@ -43,7 +43,7 @@
     }
     else if (merge != null)
     {
-        var panel = Pending.Where(c => ChipTarget(c) == null).ToList();
+        var panel = Pending.Where(c => c.Item.Change != ItemChange.WeightChanged && ChipTarget(c) == null).ToList();
 
         <div class="row g-4">
             <div class="col-lg-8 order-2 order-lg-1">
@@ -66,6 +66,35 @@
                         }
                     </ItemExtras>
                     <StageExtras Context="stage">
+                        @foreach (var group in WeightGroups(stage.Stage))
+                        {
+                            <div class="merge-weights mt-3 p-3 rounded">
+                                <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+                                    <span class="fw-semibold"><i class="bi bi-sliders me-2"></i>Novos pesos propostos</span>
+                                    <span class="small text-muted">· @group.First().Proposer</span>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle mb-2">
+                                        <thead><tr><th class="small text-muted fw-semibold">Parâmetro</th><th class="small text-muted fw-semibold text-end">Agora</th><th class="small text-muted fw-semibold text-end">Proposto</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var change in group)
+                                            {
+                                                var current = Target(change)?.Item.Weight;
+                                                <tr>
+                                                    <td>@(change.Parent == null ? "" : $"{change.Parent} › ")@change.Item.Title</td>
+                                                    <td class="text-end text-muted text-nowrap">@(current == null ? "—" : $"{Pct(current.Value)}%")</td>
+                                                    <td class="text-end fw-bold text-nowrap">@Pct(change.Item.Weight)%</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-sm btn-success" @onclick="() => { foreach (var c in group) Accept(c, null); }"><i class="bi bi-check-lg me-1"></i>Aplicar estes pesos</button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => { foreach (var c in group) Discard(c); }">Descartar</button>
+                                </div>
+                            </div>
+                        }
                         @if (dragged != null)
                         {
                             <div class="merge-drop mt-3 p-3 text-center small text-muted rounded" @ondragover:preventDefault="true" @ondrop="() => Drop(stage.Stage)">
@@ -248,7 +277,7 @@
         var stage = StageOf(change.Stage);
         if (stage == null) return null;
         if (change.Parent != null) return stage.Items.FirstOrDefault(i => Same(i.Title, change.Parent));
-        if (change.Item.Change == ItemChange.Added) return null; // whole parameters go to the side panel
+        if (change.Item.Change is ItemChange.Added or ItemChange.WeightChanged) return null; // whole parameters go to the side panel, weights to their stage
         return stage.Items.FirstOrDefault(i => Same(i.Title, OldTitle(change)));
     }
 
@@ -261,6 +290,14 @@
         var item = list?.FirstOrDefault(i => Same(i.Title, OldTitle(change)));
         return item == null ? null : (list!, item);
     }
+
+    /// <summary>One proposal's weight changes in a stage: decided together, since they only total 100% together</summary>
+    private IEnumerable<List<Change>> WeightGroups(ModuleStage stage) => Pending
+        .Where(c => c.Stage == stage && c.Item.Change == ItemChange.WeightChanged)
+        .GroupBy(c => c.ProposalId).Select(g => g.ToList());
+
+    private static readonly System.Globalization.CultureInfo Portuguese = System.Globalization.CultureInfo.GetCultureInfo("pt-PT");
+    private static string Pct(float value) => Math.Round(value, 2).ToString("0.##", Portuguese);
 
     private static string OldTitle(Change change) => change.Item.Change == ItemChange.Renamed ? change.Item.OldTitle ?? change.Item.Title : change.Item.Title;
 
