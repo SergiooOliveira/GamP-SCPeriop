@@ -70,6 +70,8 @@ builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<PathwayService>();
 builder.Services.AddScoped<ExtensionRequestService>();
 builder.Services.AddScoped<ModuleEditService>();
+builder.Services.AddScoped<ModuleProposalService>();
+builder.Services.AddScoped<TemplateMergeService>();
 builder.Services.AddHostedService<SupervisorReminderService>();
 builder.Services.AddScoped<DbSeeder>();
 
