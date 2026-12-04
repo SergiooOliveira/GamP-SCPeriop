@@ -399,3 +399,10 @@ body * {
     --bs-btn-disabled-color: var(--ink-soft);
     --bs-btn-disabled-border-color: var(--line);
 }
+
+/* Module editor: dashed "+ add" rows, like the empty inputs of "Criar Novo Módulo" */
+.module-editor-add {
+    border: 2px dashed var(--line);
+    border-radius: 8px;
+}
+.module-editor-add:hover { border-color: var(--bs-primary); color: var(--bs-primary) !important; }

@@ -190,8 +190,6 @@
                                             // No dates yet: the parameters are shown so the supervisor knows what is coming, but nothing can be graded
                                             bool isStageUndated = !IsScheduled(module, currentStage);
                                             bool isStageBlocked = isStageUndated || isStageNotStarted || isStageClosed || !CanGrade;
-                                            // Whoever grades can break an item into smaller steps for this student, until the stage closes
-                                            bool canSplit = CanGrade && !isStageClosed;
                                         }
 
                                         <!-- TIMELINE ALERTS: Displays block warning or end date -->
@@ -348,15 +346,23 @@
                                                         }
                                                     </div>
                                                 }
-                                                <DescriptiveSteps Items="guidelines" CanRemove="canSplit" OnRemove="RemoveSubParameterAsync" Indent="ms-5" />
-                                                @if (canSplit)
-                                                {
-                                                    @RenderSubParameterForm(item)
-                                                }
+                                                <DescriptiveSteps Items="guidelines" Indent="ms-5" />
                                                 <div class="mb-3"></div>
                                             }
                                         }
 
+                                        @if (CanEditModule)
+                                        {
+                                            <div class="d-flex flex-wrap align-items-center gap-3 border-top pt-3">
+                                                <button class="btn btn-outline-primary fw-bold" @onclick="() => OpenEditorAsync(module.Id)">
+                                                    <i class="bi bi-pencil-square me-2"></i>Editar
+                                                </button>
+                                                @if (editFeedback.TryGetValue(module.Id, out var feedback))
+                                                {
+                                                    <span class="text-success fw-semibold" role="status"><i class="bi bi-check-circle-fill me-1"></i>@feedback</span>
+                                                }
+                                            </div>
+                                        }
                                     </div>
                                 }
                             </div>
@@ -367,6 +373,44 @@
         </div>
     </div>
 </div>
+
+@if (editTree != null)
+{
+    <div class="modal-backdrop fade show" style="background-color: rgba(0,0,0,0.6); position: fixed; inset: 0; z-index: 1040;"></div>
+    <div class="modal fade show d-block" tabindex="-1" style="z-index: 1055;" role="dialog" aria-modal="true" aria-labelledby="module-editor-title">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content border-0 shadow bg-light" style="border-radius: 15px;">
+                <div class="modal-header border-bottom-0 pb-2 pt-4 px-4 bg-white" style="border-radius: 15px 15px 0 0;">
+                    <h4 class="modal-title fw-bold text-primary" id="module-editor-title"><i class="bi bi-pencil-square me-2"></i>Editar módulo: @editTree.Title</h4>
+                    <button type="button" class="btn-close" aria-label="Fechar" disabled="@(editBusy != null)" @onclick="CloseEditor"></button>
+                </div>
+                <div class="modal-body px-3 px-md-4 py-4">
+                    @if (!access!.CanEdit)
+                    {
+                        <p class="small text-muted mb-3">
+                            <i class="bi bi-info-circle me-1"></i>Pode acrescentar parâmetros e sub-parâmetros descritivos para este estudante e remover os que acrescentou.
+                            "Propor permanentemente" envia as alterações ao professor, para o molde.
+                        </p>
+                    }
+                    <ModuleEditor Tree="editTree" CanGrade="access.CanEdit" CanEditModuleHeader="access.CanEdit" />
+                </div>
+                <div class="modal-footer border-top-0 bg-light flex-wrap gap-2" style="border-radius: 0 0 15px 15px;">
+                    @if (editError != null)
+                    {
+                        <div class="text-danger small fw-semibold w-100" role="alert"><i class="bi bi-exclamation-triangle-fill me-1"></i>@editError</div>
+                    }
+                    <button type="button" class="btn btn-outline-secondary px-4 fw-bold" disabled="@(editBusy != null)" @onclick="CloseEditor">Cancelar</button>
+                    <button type="button" class="btn btn-outline-primary px-4 fw-bold" disabled="@(editBusy != null)" @onclick="() => SaveEditorAsync(propose: true)">
+                        @if (editBusy == "propose") { <span class="spinner-border spinner-border-sm me-2"></span>@("A enviar…") } else { @("Propor permanentemente") }
+                    </button>
+                    <button type="button" class="btn btn-success px-4 fw-bold shadow-sm" disabled="@(editBusy != null)" @onclick="() => SaveEditorAsync(propose: false)">
+                        @if (editBusy == "save") { <span class="spinner-border spinner-border-sm me-2"></span>@("A guardar…") } else { @("Guardar") }
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
 
@@ -733,80 +777,70 @@
     /// <summary>
     /// Dynamically generates the appropriate input controls (checkboxes or grading buttons) based on the stage and timeline block status.
     /// </summary>
-    #region [ Sub-parameters ]
+    #region [ Module editor ]
 
-    private int? subParameterParentId;
-    private string subParameterTitle = string.Empty;
-    private string? subParameterError;
-    private bool isSavingSubParameter;
+    // Supervisor (descriptive additions), Professor or Suporte; the server decides what each may change
+    private bool CanEditModule => access?.CanGrade == true || access?.CanEdit == true;
+    private ModuleTreeDto? editTree;
+    private int editModuleId;
+    private string? editError;
+    private string? editBusy; // "save" or "propose" while the request runs
+    private Dictionary<int, string> editFeedback = new();
 
-    private RenderFragment RenderSubParameterForm(ModuleComponent parent) => __builder =>
+    private async Task OpenEditorAsync(int moduleId)
     {
-        @if (subParameterParentId == parent.Id)
+        editFeedback.Remove(moduleId);
+        editError = null;
+        try
         {
-            <div class="ms-5 mb-2">
-                <div class="d-flex flex-wrap gap-2">
-                    <input class="form-control form-control-sm" style="flex: 1 1 200px;" maxlength="200" aria-label="Nome do sub-parâmetro"
-                           placeholder="Ex.: Escolher o cateter correto"
-                           @bind="subParameterTitle" @bind:event="oninput"
-                           @onkeydown="@(e => e.Key == "Enter" ? AddSubParameterAsync(parent) : Task.CompletedTask)" />
-                    <button class="btn btn-sm btn-primary" disabled="@isSavingSubParameter" @onclick="() => AddSubParameterAsync(parent)">Adicionar</button>
-                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => subParameterParentId = null">Fechar</button>
-                </div>
-                <small class="text-muted d-block mt-1">Os sub-parâmetros são orientações para o estudante: não são avaliados.</small>
-                @if (subParameterError != null)
-                {
-                    <div class="text-danger small mt-1">@subParameterError</div>
-                }
-            </div>
+            editTree = await Http.GetFromJsonAsync<ModuleTreeDto>($"api/ModuleEdit/enrollment/{EnrollmentId}/module/{moduleId}");
+            editModuleId = moduleId;
         }
-        else
+        catch (Exception ex)
         {
-            <button class="btn btn-link btn-sm text-decoration-none ms-5 mb-2 p-0 align-self-start" @onclick="() => OpenSubParameterForm(parent.Id)">
-                <i class="bi bi-diagram-3 me-1"></i>Adicionar sub-parâmetro
-            </button>
+            Console.WriteLine($"Erro ao abrir o módulo: {ex.Message}");
+            successMessage = "Erro: não foi possível abrir o módulo.";
         }
-    };
-
-    private void OpenSubParameterForm(int parentId)
-    {
-        subParameterParentId = parentId;
-        subParameterTitle = string.Empty;
-        subParameterError = null;
     }
 
-    private async Task AddSubParameterAsync(ModuleComponent parent)
+    private void CloseEditor()
     {
-        if (isSavingSubParameter) return;
-        isSavingSubParameter = true;
-        subParameterError = null;
-
-        var response = await Http.PostAsJsonAsync($"api/Evaluation/enrollment/{EnrollmentId}/component/{parent.Id}/sub-parameters", subParameterTitle);
-        if (response.IsSuccessStatusCode)
-        {
-            subParameterTitle = string.Empty; // form stays open for the next step
-            await RefreshComponentsAsync();
-        }
-        else
-        {
-            subParameterError = await ErrorTextAsync(response);
-        }
-        isSavingSubParameter = false;
+        editTree = null;
+        editError = null;
     }
 
-    private async Task RemoveSubParameterAsync(ModuleComponent child)
+    /// <summary>
+    /// Saves the student's copy; when proposing, the server saves first and then sends it up (Supervisor → Professor → Suporte)
+    /// </summary>
+    private async Task SaveEditorAsync(bool propose)
     {
-        if (!await JS.InvokeAsync<bool>("confirm", $"Remover o sub-parâmetro \"{child.Title}\"?")) return;
-
-        var response = await Http.DeleteAsync($"api/Evaluation/enrollment/{EnrollmentId}/sub-parameters/{child.Id}");
-        if (response.IsSuccessStatusCode)
+        if (editTree == null || editBusy != null) return;
+        editBusy = propose ? "propose" : "save";
+        editError = null;
+        try
         {
-            pendingEvaluations.Remove(child.Id);
+            var url = $"api/ModuleEdit/enrollment/{EnrollmentId}/module/{editModuleId}";
+            var response = propose ? await Http.PostAsJsonAsync($"{url}/propose", editTree) : await Http.PutAsJsonAsync(url, editTree);
+            if (!response.IsSuccessStatusCode)
+            {
+                editError = await ErrorTextAsync(response); // the form stays open with everything typed
+                return;
+            }
+
+            var sentTo = propose ? (await response.Content.ReadFromJsonAsync<ProposeResultDto>())?.SentTo : null;
+            editFeedback[editModuleId] = sentTo == null ? "Alterações guardadas"
+                : sentTo == "professor" ? "Guardado e proposto ao professor" : "Guardado e proposto ao Suporte";
+            editTree = null;
             await RefreshComponentsAsync();
         }
-        else
+        catch (Exception ex)
         {
-            successMessage = $"Erro: {await ErrorTextAsync(response)}";
+            Console.WriteLine($"Erro ao guardar o módulo: {ex.Message}");
+            editError = "Não foi possível guardar. Verifique a ligação e tente outra vez.";
+        }
+        finally
+        {
+            editBusy = null;
         }
     }
 

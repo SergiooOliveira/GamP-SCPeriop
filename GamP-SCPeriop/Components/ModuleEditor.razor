@@ -1,0 +1,129 @@
+@using GamP_SCPeriop.Shared.Entity.Model
+@using GamP_SCPeriop.Shared.Enum
+
+@* The whole module as an editable tree, one section per stage (same look as "Criar Novo Módulo").
+   Edits the Tree in place; the page that owns it saves it. Weight 0 = descriptive (never graded). *@
+
+@if (CanEditModuleHeader)
+{
+    <div class="row g-3 mb-4 align-items-end">
+        <div class="col-md-8">
+            <label class="form-label fw-bold small text-muted mb-1">Título do Módulo</label>
+            <input type="text" class="form-control fw-bold" maxlength="200" @bind="Tree.Title" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-bold small text-muted text-nowrap mb-1">Peso do Módulo</label>
+            <div class="input-group">
+                <input type="number" step="0.01" min="0" class="form-control text-center" @bind="Tree.Weight" />
+                <span class="input-group-text">%</span>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="d-flex flex-column gap-3">
+    @foreach (var stage in Tree.Stages)
+    {
+        <section class="p-3 rounded bg-white shadow-sm module-editor-stage" style="border: 1px dashed var(--line);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h6 class="fw-bold mb-0 text-primary">@stage.Stage.DisplayName()</h6>
+                @if (stage.Locked)
+                {
+                    <span class="badge text-bg-secondary"><i class="bi bi-lock me-1"></i>Fase terminada: só leitura</span>
+                }
+                else if (CanGrade && stage.Items.Any(i => i.Weight > 0))
+                {
+                    var total = Math.Round(stage.Items.Where(i => i.Weight > 0).Sum(i => i.Weight), 2);
+                    <span class="small fw-bold @(Math.Abs(total - 100) <= 0.01 ? "text-success" : "text-danger")">Pesos avaliados: @total%</span>
+                }
+            </div>
+
+            <div class="d-flex flex-column gap-2">
+                @foreach (var item in stage.Items)
+                {
+                    <div>
+                        @RenderRow(item, stage.Items, stage.Locked, isChild: false)
+                        <div class="ms-4 mt-1 d-flex flex-column gap-1">
+                            @foreach (var child in item.Children)
+                            {
+                                @RenderRow(child, item.Children, stage.Locked, isChild: true)
+                            }
+                            @if (!stage.Locked)
+                            {
+                                <button type="button" class="btn btn-sm text-muted text-start module-editor-add" @onclick="() => Add(item.Children)">
+                                    <i class="bi bi-arrow-return-right me-2"></i>+ sub-parâmetro…
+                                </button>
+                            }
+                        </div>
+                        @ItemExtras?.Invoke(item)
+                    </div>
+                }
+                @if (!stage.Locked)
+                {
+                    <button type="button" class="btn btn-sm text-muted text-start module-editor-add" @onclick="() => Add(stage.Items)">
+                        <i class="bi bi-plus-lg me-2"></i>+ novo parâmetro nesta fase…
+                    </button>
+                }
+            </div>
+            @StageExtras?.Invoke(stage)
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ModuleTreeDto Tree { get; set; } = new();
+    /// <summary>Weights can be set (Professor/Suporte); otherwise every new item is descriptive</summary>
+    [Parameter] public bool CanGrade { get; set; }
+    [Parameter] public bool CanEditModuleHeader { get; set; }
+    [Parameter] public RenderFragment<ItemTreeDto>? ItemExtras { get; set; }
+    [Parameter] public RenderFragment<StageTreeDto>? StageExtras { get; set; }
+
+    private void Add(List<ItemTreeDto> list) => list.Add(new ItemTreeDto { Title = string.Empty, Weight = 0, CanRemove = true });
+
+    private RenderFragment RenderRow(ItemTreeDto item, List<ItemTreeDto> siblings, bool stageLocked, bool isChild) => __builder =>
+    {
+        var readOnly = item.Locked || stageLocked;
+        <div class="d-flex align-items-center gap-2">
+            @if (isChild)
+            {
+                <i class="bi bi-arrow-return-right text-muted"></i>
+            }
+            @if (readOnly)
+            {
+                @* plain text wraps on a phone, where a read-only input would cut the name *@
+                <div class="flex-grow-1 px-2 py-1 rounded bg-light text-muted @(isChild ? "small" : "fw-bold")" title="Só o professor pode alterar este item">@item.Title</div>
+            }
+            else
+            {
+                <input type="text" maxlength="200" aria-label="Nome do item"
+                       class="form-control @(isChild ? "form-control-sm" : "fw-bold")" style="min-width: 7rem;"
+                       placeholder="@(isChild ? "Sub-parâmetro..." : "Parâmetro...")"
+                       @bind="item.Title" @bind:event="oninput" />
+            }
+
+            @if (CanGrade && !readOnly)
+            {
+                <div class="input-group input-group-sm flex-shrink-0" style="width: 95px;">
+                    <input type="number" step="0.01" min="0" max="100" class="form-control text-center px-1" aria-label="Peso" @bind="item.Weight" />
+                    <span class="input-group-text px-1">%</span>
+                </div>
+            }
+            else if (item.Weight > 0)
+            {
+                <span class="small text-muted flex-shrink-0">@item.Weight%</span>
+            }
+            @if (item.Weight == 0)
+            {
+                <span class="badge bg-dark text-white flex-shrink-0" style="font-size: 0.7rem;" title="Descritivo: não é avaliado"><i class="bi bi-info-circle"></i><span class="d-none d-sm-inline ms-1">Descritivo</span></span>
+            }
+
+            @if (item.CanRemove && !stageLocked)
+            {
+                <button type="button" class="btn btn-link btn-sm text-danger p-0 flex-shrink-0" title="Remover" aria-label="Remover @item.Title"
+                        @onclick="() => siblings.Remove(item)">
+                    <i class="bi bi-x-circle"></i>
+                </button>
+            }
+        </div>
+    };
+}
