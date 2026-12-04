@@ -5,6 +5,7 @@
 @layout TopNavBarLayout
 @attribute [Authorize(Roles = "Support,Teacher,Supervisor")]
 @inject HttpClient Http
+@using GamP_SCPeriop.Components
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
@@ -295,6 +296,7 @@
                                         {
                                             // Fetch children but strictly filter out descriptive tasks (Weight == 0)
                                             var children = assessableComponents.Where(c => c.ParentComponentId == item.Id && c.Weight > 0).ToList();
+                                            var guidelines = assessableComponents.Where(c => c.ParentComponentId == item.Id && c.Weight == 0).OrderBy(c => c.OrderIndex).ToList();
 
                                             <!-- SCENARIO A: Parent Task WITH Assessable Children -->
                                             @if (children.Any())
@@ -314,13 +316,6 @@
                                                                 <div class="row align-items-center">
                                                                     <div class="col-md-5 mb-2 mb-md-0 d-flex align-items-center">
                                                                         <h6 class="fw-semibold mb-0 text-dark" style="font-size: 0.95rem;">@child.Title</h6>
-                                                                        @if (canSplit && !child.IsFromTemplate)
-                                                                        {
-                                                                            <button class="btn btn-link btn-sm text-danger p-0 ms-2" title="Remover sub-parâmetro" aria-label="Remover sub-parâmetro @child.Title"
-                                                                                    @onclick="() => RemoveSubParameterAsync(child)">
-                                                                                <i class="bi bi-x-circle"></i>
-                                                                            </button>
-                                                                        }
                                                                     </div>
                                                                     <div class="col-md-7">
                                                                         <!-- Render grading inputs (Checkboxes or Buttons) -->
@@ -330,9 +325,10 @@
                                                             </div>
                                                         </div>
                                                     }
+                                                    <DescriptiveSteps Items="guidelines" CanRemove="canSplit" OnRemove="RemoveSubParameterAsync" />
                                                     @if (canSplit)
                                                     {
-                                                        @RenderSubParameterForm(item, hasChildren: true)
+                                                        @RenderSubParameterForm(item)
                                                     }
                                                 </div>
                                             }
@@ -353,9 +349,10 @@
                                                         </div>
                                                     </div>
                                                 </div>
+                                                <DescriptiveSteps Items="guidelines" CanRemove="canSplit" OnRemove="RemoveSubParameterAsync" />
                                                 @if (canSplit)
                                                 {
-                                                    @RenderSubParameterForm(item, hasChildren: false)
+                                                    @RenderSubParameterForm(item)
                                                 }
                                             }
                                         }
@@ -570,7 +567,7 @@
         if (module.Components == null) return 0;
 
         var parentIds = module.Components
-            .Where(c => c.ParentComponentId.HasValue)
+            .Where(c => c.ParentComponentId.HasValue && c.Weight > 0) // descriptive sub-parameters do not make a group header
             .Select(c => c.ParentComponentId.Value)
             .ToHashSet();
 
@@ -603,7 +600,7 @@
             if (module?.Components != null)
             {
                 var parentIds = module.Components
-                    .Where(c => c.ParentComponentId.HasValue)
+                    .Where(c => c.ParentComponentId.HasValue && c.Weight > 0) // descriptive sub-parameters do not make a group header
                     .Select(c => c.ParentComponentId.Value)
                     .ToHashSet();
 
@@ -743,7 +740,7 @@
     private string? subParameterError;
     private bool isSavingSubParameter;
 
-    private RenderFragment RenderSubParameterForm(ModuleComponent parent, bool hasChildren) => __builder =>
+    private RenderFragment RenderSubParameterForm(ModuleComponent parent) => __builder =>
     {
         @if (subParameterParentId == parent.Id)
         {
@@ -756,10 +753,7 @@
                     <button class="btn btn-sm btn-primary" disabled="@isSavingSubParameter" @onclick="() => AddSubParameterAsync(parent)">Adicionar</button>
                     <button class="btn btn-sm btn-outline-secondary" @onclick="() => subParameterParentId = null">Fechar</button>
                 </div>
-                @if (!hasChildren)
-                {
-                    <small class="text-muted d-block mt-1">O item passa a ser avaliado pelos sub-parâmetros: a nota que já tem deixa de contar.</small>
-                }
+                <small class="text-muted d-block mt-1">Os sub-parâmetros são orientações para o estudante: não são avaliados.</small>
                 @if (subParameterError != null)
                 {
                     <div class="text-danger small mt-1">@subParameterError</div>
@@ -769,7 +763,7 @@
         else
         {
             <button class="btn btn-link btn-sm text-decoration-none ms-4 mb-3 p-0" @onclick="() => OpenSubParameterForm(parent.Id)">
-                <i class="bi bi-diagram-3 me-1"></i>@(hasChildren ? "Adicionar sub-parâmetro" : "Dividir em sub-parâmetros")
+                <i class="bi bi-diagram-3 me-1"></i>Adicionar sub-parâmetro
             </button>
         }
     };
@@ -790,8 +784,7 @@
         var response = await Http.PostAsJsonAsync($"api/Evaluation/enrollment/{EnrollmentId}/component/{parent.Id}/sub-parameters", subParameterTitle);
         if (response.IsSuccessStatusCode)
         {
-            pendingEvaluations.Remove(parent.Id); // the item itself is no longer graded
-            subParameterTitle = string.Empty;     // form stays open for the next step
+            subParameterTitle = string.Empty; // form stays open for the next step
             await RefreshComponentsAsync();
         }
         else
@@ -803,7 +796,7 @@
 
     private async Task RemoveSubParameterAsync(ModuleComponent child)
     {
-        if (!await JS.InvokeAsync<bool>("confirm", $"Remover o sub-parâmetro \"{child.Title}\"? A nota que tiver é apagada.")) return;
+        if (!await JS.InvokeAsync<bool>("confirm", $"Remover o sub-parâmetro \"{child.Title}\"?")) return;
 
         var response = await Http.DeleteAsync($"api/Evaluation/enrollment/{EnrollmentId}/sub-parameters/{child.Id}");
         if (response.IsSuccessStatusCode)

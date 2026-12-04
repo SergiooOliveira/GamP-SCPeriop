@@ -167,7 +167,8 @@
                                             {
                                                 foreach (var item in topLevelItems)
                                                 {
-                                                    var children = assessableComponents.Where(c => c.ParentComponentId == item.Id).ToList();
+                                                    var children = assessableComponents.Where(c => c.ParentComponentId == item.Id && c.Weight > 0).ToList();
+                                                    var guidelines = assessableComponents.Where(c => c.ParentComponentId == item.Id && c.Weight == 0).OrderBy(c => c.OrderIndex).ToList();
                                                     bool isItemCompleted = IsCompleted(item.Status);
 
                                                     if (children.Any())
@@ -208,6 +209,7 @@
                                                                     </div>
                                                                 </div>
                                                             }
+                                                            <DescriptiveSteps Items="guidelines" />
                                                         </div>
                                                     }
                                                     else
@@ -236,6 +238,7 @@
                                                                 </div>
                                                             </div>
                                                         </div>
+                                                        <DescriptiveSteps Items="guidelines" />
                                                     }
                                                 }
                                             }
@@ -357,7 +360,7 @@
 
         var assessable = mod.Components
                     .Where(c => c.Stage == ModuleStage.PraticaSupervisionada || c.Stage == ModuleStage.PraticaAssistida)
-                    .Where(c => !mod.Components.Any(child => child.ParentComponentId == c.Id))
+                    .Where(c => c.Weight > 0 && !mod.Components.Any(child => child.ParentComponentId == c.Id && child.Weight > 0))
                     .ToList();
 
         if (!assessable.Any()) return 0;

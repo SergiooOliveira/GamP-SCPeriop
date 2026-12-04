@@ -257,7 +257,7 @@ namespace GamP_SCPeriop.Server.Controllers
                         TotalEvaluations = _context.EnrollmentModules
                             .Where(em => em.EnrollmentId == e.Id)
                             .SelectMany(em => em.Module!.Components)
-                            .Count(c => c.Stage != ModuleStage.Teorica && c.Weight > 0 && !c.SubComponents.Any()),
+                            .Count(c => c.Stage != ModuleStage.Teorica && c.Weight > 0 && !c.SubComponents.Any(s => s.Weight > 0)),
                         CompletedEvaluations = _context.ComponentEvaluations
                             .Count(ce => ce.EnrollmentId == e.Id && ce.Status != ComponentStatus.Pending)
                     }).ToList()

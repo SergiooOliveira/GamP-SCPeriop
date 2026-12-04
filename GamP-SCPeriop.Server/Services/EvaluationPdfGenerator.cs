@@ -90,7 +90,7 @@ namespace GamP_SCPeriop.Server.Services
                                                     // Preenchimento das Linhas
                                                     foreach (var item in topLevelItems)
                                                     {
-                                                        var children = assessableComponents.Where(c => c.ParentComponentId == item.Id).ToList();
+                                                        var children = assessableComponents.Where(c => c.ParentComponentId == item.Id && c.Weight > 0).ToList(); // descriptive ones are not graded
 
                                                         // Tarefa Pai
                                                         table.Cell().PaddingVertical(4).Text(item.Title).FontSize(10).SemiBold();
@@ -180,8 +180,8 @@ namespace GamP_SCPeriop.Server.Services
                 if (module.Components == null) continue;
 
                 var assessable = module.Components
-                    .Where(c => c.Stage == ModuleStage.PraticaSupervisionada)
-                    .Where(c => !module.Components.Any(child => child.ParentComponentId == c.Id))
+                    .Where(c => c.Stage == ModuleStage.PraticaSupervisionada && c.Weight > 0)
+                    .Where(c => !module.Components.Any(child => child.ParentComponentId == c.Id && child.Weight > 0))
                     .ToList();
 
                 totalComponents += assessable.Count;

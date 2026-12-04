@@ -1,0 +1,30 @@
+@using GamP_SCPeriop.Shared.Data
+
+@* Descriptive sub-parameters (weight 0) under an item: guidance for the student, never graded *@
+@if (Items.Any())
+{
+    <ul class="list-unstyled ms-4 mb-3 d-flex flex-column gap-2">
+        @foreach (var step in Items)
+        {
+            <li class="d-flex align-items-start gap-2">
+                <span class="badge bg-dark text-white px-2 py-1 shadow-sm flex-shrink-0 mt-1" style="font-size: 0.7rem;">
+                    <i class="bi bi-info-circle me-1"></i>Descritivo
+                </span>
+                <span class="text-wrap flex-grow-1" style="font-size: 0.9rem;">@step.Title</span>
+                @if (CanRemove && !step.IsFromTemplate)
+                {
+                    <button class="btn btn-link btn-sm text-danger p-0" title="Remover sub-parâmetro" aria-label="Remover sub-parâmetro @step.Title"
+                            @onclick="() => OnRemove.InvokeAsync(step)">
+                        <i class="bi bi-x-circle"></i>
+                    </button>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter] public List<ModuleComponent> Items { get; set; } = new();
+    [Parameter] public bool CanRemove { get; set; }
+    [Parameter] public EventCallback<ModuleComponent> OnRemove { get; set; }
+}

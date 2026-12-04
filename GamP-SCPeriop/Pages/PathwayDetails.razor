@@ -123,7 +123,7 @@
         // AQUI: Aplicamos a tua regra das duas fases
         var assessable = mod.Components
                     .Where(c => c.Stage == ModuleStage.PraticaSupervisionada || c.Stage == ModuleStage.PraticaAssistida)
-                    .Where(c => !mod.Components.Any(child => child.ParentComponentId == c.Id))
+                    .Where(c => c.Weight > 0 && !mod.Components.Any(child => child.ParentComponentId == c.Id && child.Weight > 0))
                     .ToList();
 
         if (!assessable.Any()) return 0;

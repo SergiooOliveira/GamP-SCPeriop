@@ -59,24 +59,42 @@ namespace GamP_SCPeriop.Tests
 
         private int Progress() => db.Enrollments.AsNoTracking().Single(e => e.Id == enrollment.Id).ProgressPercentage;
 
-        [Fact]
-        public async Task Adding_splits_the_item_and_its_own_grade_stops_counting()
+        private async Task<int> RecalculatedProgress()
         {
             await EvaluationRules.RecalculateEnrollmentProgressAsync(db, enrollment.Id);
             db.SaveChanges();
-            Assert.Equal(33, Progress()); // 1 of 3: Tirar sangue Consistente; Higiene and Suturar pending
+            return Progress();
+        }
+
+        [Fact]
+        public async Task Added_steps_are_descriptive_and_the_item_keeps_its_grade()
+        {
+            Assert.Equal(33, await RecalculatedProgress()); // 1 of 3: Tirar sangue Consistente; Higiene and Suturar pending
 
             var (created, error) = await service.AddAsync(enrollment.Id, bloodDraw.Id, "  Escolher o cateter correto ", Today);
             await service.AddAsync(enrollment.Id, bloodDraw.Id, "Garrotar", Today);
-            await service.AddAsync(enrollment.Id, bloodDraw.Id, "Puncionar", Today);
 
             Assert.Null(error);
             Assert.Equal("Escolher o cateter correto", created!.Title);
             var children = ChildrenOf(bloodDraw);
-            Assert.Equal(new[] { "Escolher o cateter correto", "Garrotar", "Puncionar" }, children.Select(c => c.Title));
-            Assert.All(children, c => { Assert.Equal(ModuleStage.PraticaAssistida, c.Stage); Assert.False(c.IsFromTemplate); });
-            Assert.Equal(100f, children.Sum(c => c.Weight), 2);
-            Assert.Equal(0, Progress()); // 0 of 5: the 3 steps, Higiene, Suturar
+            Assert.Equal(new[] { "Escolher o cateter correto", "Garrotar" }, children.Select(c => c.Title));
+            Assert.All(children, c => { Assert.Equal(0f, c.Weight); Assert.Equal(ModuleStage.PraticaAssistida, c.Stage); Assert.False(c.IsFromTemplate); });
+
+            var all = db.ModuleComponents.AsNoTracking().ToList();
+            Assert.True(EvaluationRules.IsGradable(all.Single(c => c.Id == bloodDraw.Id), all));
+            Assert.All(children, c => Assert.False(EvaluationRules.IsGradable(c, all)));
+            Assert.Equal(33, await RecalculatedProgress()); // unchanged
+        }
+
+        [Fact]
+        public async Task A_teachers_graded_sub_parameter_still_turns_the_item_into_a_header()
+        {
+            db.ModuleComponents.Add(new ModuleComponent { ModuleId = bloodDraw.ModuleId, Title = "Puncionar", Stage = bloodDraw.Stage, Weight = 100, ParentComponentId = bloodDraw.Id });
+            db.SaveChanges();
+
+            var all = db.ModuleComponents.AsNoTracking().ToList();
+            Assert.False(EvaluationRules.IsGradable(all.Single(c => c.Id == bloodDraw.Id), all));
+            Assert.Equal(0, await RecalculatedProgress()); // 0 of 3: Puncionar, Higiene, Suturar
         }
 
         [Fact]
@@ -96,42 +114,22 @@ namespace GamP_SCPeriop.Tests
         }
 
         [Fact]
-        public async Task Removing_deletes_its_grade_and_rebalances_the_rest()
+        public async Task Only_descriptive_steps_added_for_this_student_can_be_removed()
         {
-            var (a, _) = await service.AddAsync(enrollment.Id, bloodDraw.Id, "A", Today);
-            var (b, _) = await service.AddAsync(enrollment.Id, bloodDraw.Id, "B", Today);
-            db.ComponentEvaluations.Add(new ComponentEvaluation { EnrollmentId = enrollment.Id, ModuleComponentId = b!.Id, Status = ComponentStatus.Consistente });
-            db.SaveChanges();
-
-            Assert.Null(await service.RemoveAsync(enrollment.Id, b.Id, Today));
-
-            Assert.False(db.ComponentEvaluations.Any(e => e.ModuleComponentId == b.Id));
-            Assert.Equal(100f, ChildrenOf(bloodDraw).Single().Weight);
-
-            // Last step removed: the item is graded on its own again, with the grade it had
-            Assert.Null(await service.RemoveAsync(enrollment.Id, a!.Id, Today));
-            Assert.Equal(33, Progress());
-        }
-
-        [Fact]
-        public async Task Template_items_and_main_items_cannot_be_removed_here()
-        {
-            var templateStep = new ModuleComponent { ModuleId = bloodDraw.ModuleId, Title = "Do molde", Stage = bloodDraw.Stage, Weight = 100, IsFromTemplate = true, ParentComponentId = bloodDraw.Id };
-            db.ModuleComponents.Add(templateStep);
+            var (step, _) = await service.AddAsync(enrollment.Id, bloodDraw.Id, "Garrotar", Today);
+            var templateStep = new ModuleComponent { ModuleId = bloodDraw.ModuleId, Title = "Do molde", Stage = bloodDraw.Stage, Weight = 0, IsFromTemplate = true, ParentComponentId = hygiene.Id };
+            var teachersGradedStep = new ModuleComponent { ModuleId = bloodDraw.ModuleId, Title = "Do professor", Stage = bloodDraw.Stage, Weight = 100, IsFromTemplate = false, ParentComponentId = hygiene.Id };
+            db.ModuleComponents.AddRange(templateStep, teachersGradedStep);
             db.SaveChanges();
 
             Assert.NotNull(await service.RemoveAsync(enrollment.Id, templateStep.Id, Today));
+            Assert.NotNull(await service.RemoveAsync(enrollment.Id, teachersGradedStep.Id, Today));
             Assert.NotNull(await service.RemoveAsync(enrollment.Id, hygiene.Id, Today));
-            Assert.Equal(6, db.ModuleComponents.Count());
-        }
+            Assert.NotNull(await service.RemoveAsync(other.Id, step!.Id, Today)); // through another enrollment
 
-        [Fact]
-        public void Weights_always_add_up_to_100()
-        {
-            var three = Enumerable.Range(0, 3).Select(_ => new ModuleComponent()).ToList();
-            SubParameterService.SplitWeights(three);
-            Assert.Equal(new[] { 33.34f, 33.33f, 33.33f }, three.Select(c => c.Weight));
-            Assert.Equal(100f, three.Sum(c => c.Weight), 2);
+            Assert.Null(await service.RemoveAsync(enrollment.Id, step.Id, Today));
+            Assert.Empty(ChildrenOf(bloodDraw));
+            Assert.Equal(2, ChildrenOf(hygiene).Count);
         }
 
         public void Dispose() => db.Dispose();

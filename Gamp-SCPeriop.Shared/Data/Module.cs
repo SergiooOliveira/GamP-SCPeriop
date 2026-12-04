@@ -21,8 +21,8 @@ namespace GamP_SCPeriop.Shared.Data
         {
             get
             {
-                var praticas = Components?.Where(c => c.Stage != ModuleStage.Teorica &&
-                                                    (c.SubComponents == null || !c.SubComponents.Any())).ToList();
+                var praticas = Components?.Where(c => c.Stage != ModuleStage.Teorica && c.Weight > 0 &&
+                                                    (c.SubComponents == null || !c.SubComponents.Any(s => s.Weight > 0))).ToList();
 
                 if (praticas == null || !praticas.Any()) return 0;
 

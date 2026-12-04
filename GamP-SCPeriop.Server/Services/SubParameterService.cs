@@ -8,7 +8,8 @@ namespace GamP_SCPeriop.Server.Services
     /// <summary>
     /// Lets whoever grades a student (their supervisor, or Support) break one of that student's items into
     /// smaller steps, e.g. "Tirar sangue" -> "Escolher o cateter correto". Only that student's copy changes.
-    /// Once an item has sub-parameters, the sub-parameters are graded instead of the item (EvaluationRules).
+    /// These are descriptive sub-parameters (weight 0): guidance only, never graded, so the item keeps its own grade.
+    /// Graded sub-parameters are the teacher's, in the pathway builder.
     /// The caller checks who may grade the enrollment; this class checks what may change.
     /// </summary>
     public class SubParameterService
@@ -44,13 +45,10 @@ namespace GamP_SCPeriop.Server.Services
                 ParentComponentId = parent.Id,
                 IsFromTemplate = false,
                 OrderIndex = siblings.Count == 0 ? 0 : siblings.Max(s => s.OrderIndex) + 1,
-                Weight = 1
+                Weight = 0 // descriptive
             };
             _context.ModuleComponents.Add(child);
-            SplitWeights(siblings.Where(s => s.Weight > 0).Append(child).ToList());
             await _context.SaveChangesAsync();
-
-            await RecalculateProgressAsync(enrollmentId); // the item's own grade stops counting, its sub-parameters start
             return (child, null);
         }
 
@@ -59,35 +57,15 @@ namespace GamP_SCPeriop.Server.Services
         {
             var component = await FindInEnrollmentAsync(enrollmentId, componentId);
             if (component == null) return "Este item não pertence a este percurso.";
-            if (component.ParentComponentId == null || component.IsFromTemplate)
-                return "Só pode remover sub-parâmetros acrescentados a este estudante.";
+            if (component.ParentComponentId == null || component.IsFromTemplate || component.Weight > 0)
+                return "Só pode remover sub-parâmetros descritivos acrescentados a este estudante.";
             if (await IsStageClosedAsync(component, today)) return StageClosedMessage;
 
             _context.ComponentEvaluations.RemoveRange(
                 await _context.ComponentEvaluations.Where(ce => ce.ModuleComponentId == componentId).ToListAsync());
             _context.ModuleComponents.Remove(component);
-
-            var siblings = await _context.ModuleComponents
-                .Where(c => c.ParentComponentId == component.ParentComponentId && c.Id != componentId)
-                .ToListAsync();
-            SplitWeights(siblings.Where(s => s.Weight > 0).ToList());
             await _context.SaveChangesAsync();
-
-            await RecalculateProgressAsync(enrollmentId);
             return null;
-        }
-
-        /// <summary>
-        /// Sub-parameter weights add up to 100% inside their item (as the builder requires): split it evenly,
-        /// any rounding left over goes to the first
-        /// </summary>
-        public static void SplitWeights(List<ModuleComponent> graded)
-        {
-            if (graded.Count == 0) return;
-
-            var each = (float)Math.Round(100.0 / graded.Count, 2);
-            foreach (var c in graded) c.Weight = each;
-            graded[0].Weight = (float)Math.Round(100 - each * (graded.Count - 1), 2);
         }
 
         private const string StageClosedMessage = "O período de avaliação desta fase já terminou: já não é possível alterar os parâmetros.";
@@ -105,12 +83,6 @@ namespace GamP_SCPeriop.Server.Services
                 .Select(t => t.EndDate)
                 .FirstOrDefaultAsync();
             return EvaluationWindow.HasEnded(endDate, today);
-        }
-
-        private async Task RecalculateProgressAsync(int enrollmentId)
-        {
-            await EvaluationRules.RecalculateEnrollmentProgressAsync(_context, enrollmentId);
-            await _context.SaveChangesAsync();
         }
     }
 }

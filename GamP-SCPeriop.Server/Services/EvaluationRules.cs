@@ -13,12 +13,13 @@ namespace GamP_SCPeriop.Server.Services
     {
         /// <summary>
         /// What the evaluation page shows as gradable: practical-stage items with a weight,
-        /// excluding group headers (their sub-parameters are graded instead). Theory is never graded.
+        /// excluding group headers (their graded sub-parameters are graded instead). Theory is never graded.
+        /// Descriptive sub-parameters (weight 0) are guidance only: the item keeps its own grade.
         /// </summary>
         public static bool IsGradable(ModuleComponent component, IEnumerable<ModuleComponent> moduleComponents) =>
             component.Stage != ModuleStage.Teorica
             && component.Weight > 0
-            && !moduleComponents.Any(c => c.ParentComponentId == component.Id);
+            && !moduleComponents.Any(c => c.ParentComponentId == component.Id && c.Weight > 0);
 
         /// <summary>
         /// Progress only counts the practice stages (assisted and supervised)
