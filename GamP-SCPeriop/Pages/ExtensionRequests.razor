@@ -109,6 +109,76 @@
         </div>
     }
 
+    <div class="mt-5 mb-4">
+        <h4 class="fw-bold mb-1">Propostas de módulos</h4>
+        <p class="text-muted small mb-0">
+            @if (isSupport)
+            {
+                @("Alterações que professores e supervisores querem tornar permanentes. Junte as propostas do mesmo módulo no molde: os percursos já criados não mudam.")
+            }
+            else
+            {
+                @("Os supervisores propõem alterações aos módulos dos seus estudantes. Envie ao Suporte o que deve ficar no molde, ou recuse.")
+            }
+        </p>
+    </div>
+
+    @if (proposalError != null)
+    {
+        <div class="alert alert-danger border-0 shadow-sm">@proposalError</div>
+    }
+    else if (!isLoading && !withTeacher.Any() && !withSupport.Any())
+    {
+        <div class="card border-0 shadow-sm p-5 text-center text-muted" style="border-radius: 16px;">
+            <i class="bi bi-check2-circle fs-1 mb-2"></i>
+            Não há propostas pendentes.
+        </div>
+    }
+
+    @if (withTeacher.Any())
+    {
+        @if (isSupport)
+        {
+            <h6 class="fw-bold text-muted text-uppercase small mb-2" style="letter-spacing: .5px;">Com os professores</h6>
+        }
+        <div class="d-flex flex-column gap-3 mb-4">
+            @foreach (var proposal in withTeacher)
+            {
+                @ProposalCard(proposal)
+            }
+        </div>
+    }
+
+    @if (withSupport.Any())
+    {
+        <h6 class="fw-bold text-muted text-uppercase small mb-2" style="letter-spacing: .5px;">Para o molde</h6>
+        <div class="d-flex flex-column gap-3">
+            @foreach (var group in withSupport.GroupBy(p => p.ModuleTitle.Trim().ToLowerInvariant()))
+            {
+                var title = group.First().ModuleTitle;
+                <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                            <div>
+                                <h6 class="fw-bold mb-0">@title</h6>
+                                <small class="text-muted">@group.Count() @(group.Count() == 1 ? "proposta" : "propostas") · @group.Sum(p => p.ChangeCount) @(group.Sum(p => p.ChangeCount) == 1 ? "alteração" : "alterações")</small>
+                            </div>
+                            <button class="btn btn-sm btn-primary rounded-pill px-3" @onclick='() => Nav.NavigateTo($"/templates/merge?module={Uri.EscapeDataString(title)}")'>
+                                <i class="bi bi-intersect me-1"></i>Juntar no molde
+                            </button>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            @foreach (var proposal in group)
+                            {
+                                @ProposalCard(proposal, nested: true)
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
 </div>
 
 @code {
@@ -126,11 +196,140 @@
     private int? rejectingId;
     private string? rejectNote;
 
+    // Module proposals: the teacher forwards or rejects; Support merges them into the template (or rejects)
+    private bool isSupport => currentUser?.Role == UserRole.Support;
+    private List<ModuleProposalDto> withTeacher = new();
+    private List<ModuleProposalDto> withSupport = new();
+    private Dictionary<int, ModuleTreeDto> openSnapshots = new();
+    private string? proposalError;
+    private (int Id, bool Forward)? noteFor;
+    private string? proposalNote;
+
+    private async Task LoadProposalsAsync()
+    {
+        try
+        {
+            withTeacher = await Http.GetFromJsonAsync<List<ModuleProposalDto>>("api/ModuleProposal/with-teacher") ?? new();
+            if (isSupport) withSupport = await Http.GetFromJsonAsync<List<ModuleProposalDto>>("api/ModuleProposal/with-support") ?? new();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro a carregar propostas: {ex.Message}");
+            proposalError = "Não foi possível carregar as propostas.";
+        }
+    }
+
+    private async Task ToggleSnapshotAsync(ModuleProposalDto proposal)
+    {
+        if (openSnapshots.Remove(proposal.Id)) return;
+        var detail = await Http.GetFromJsonAsync<ModuleProposalDetailDto>($"api/ModuleProposal/{proposal.Id}");
+        if (detail != null) openSnapshots[proposal.Id] = detail.Snapshot;
+    }
+
+    private void StartNote(ModuleProposalDto proposal, bool forward)
+    {
+        noteFor = (proposal.Id, forward);
+        proposalNote = null;
+        errors.Remove(-proposal.Id);
+    }
+
+    private async Task DecideProposalAsync(ModuleProposalDto proposal, bool forward)
+    {
+        isBusy = true;
+        errors.Remove(-proposal.Id); // proposals use negative keys so they never clash with extension requests
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"api/ModuleProposal/{proposal.Id}/{(forward ? "forward" : "reject")}", new ProposalNoteDto { Note = proposalNote });
+            if (response.IsSuccessStatusCode)
+            {
+                noteFor = null;
+                openSnapshots.Remove(proposal.Id);
+                await LoadProposalsAsync();
+            }
+            else
+            {
+                var message = (await response.Content.ReadAsStringAsync()).Trim('"');
+                errors[-proposal.Id] = string.IsNullOrWhiteSpace(message) ? "Não foi possível guardar a decisão." : message;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao decidir proposta: {ex.Message}");
+            errors[-proposal.Id] = "Não foi possível guardar a decisão.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private RenderFragment ProposalCard(ModuleProposalDto proposal, bool nested = false) => __builder =>
+    {
+        var isOpen = openSnapshots.TryGetValue(proposal.Id, out var snapshot);
+        var note = noteFor?.Id == proposal.Id ? noteFor : null;
+        <div class="@(nested ? "border rounded-3 p-3" : "card border-0 shadow-sm")" style="@(nested ? "" : "border-radius: 16px;")">
+            <div class="@(nested ? "" : "card-body p-4")">
+                <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                    <div>
+                        <h6 class="fw-bold mb-0">@(nested ? proposal.StudentName : $"{proposal.ModuleTitle} · {proposal.StudentName}")</h6>
+                        <small class="text-muted">@proposal.PathwayTitle · @proposal.ChangeCount @(proposal.ChangeCount == 1 ? "alteração" : "alterações")</small>
+                    </div>
+                    <small class="text-muted">Proposto por @proposal.ProposedByName (@proposal.ProposerRole.DisplayName()) · @proposal.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</small>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(proposal.TeacherNote))
+                {
+                    <p class="small text-secondary fst-italic mb-2">Professor: “@proposal.TeacherNote”</p>
+                }
+
+                @if (isOpen)
+                {
+                    <div class="p-3 rounded bg-light mb-3"><ModuleSnapshotView Snapshot="snapshot!" /></div>
+                }
+
+                @if (note != null)
+                {
+                    <div class="d-flex flex-wrap align-items-end gap-2">
+                        <div class="flex-grow-1">
+                            <label class="form-label small mb-1">@(note.Value.Forward ? "Nota para o Suporte (opcional)" : "Motivo (opcional)")</label>
+                            <input class="form-control form-control-sm" maxlength="500" @bind="proposalNote" />
+                        </div>
+                        <button class="btn btn-sm @(note.Value.Forward ? "btn-primary" : "btn-danger") rounded-pill px-3" disabled="@isBusy" @onclick="() => DecideProposalAsync(proposal, note.Value.Forward)">
+                            @(isBusy ? "A enviar…" : note.Value.Forward ? "Enviar ao Suporte" : "Recusar proposta")
+                        </button>
+                        <button class="btn btn-sm btn-light rounded-pill px-3" @onclick="() => noteFor = null">Cancelar</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @onclick="() => ToggleSnapshotAsync(proposal)">
+                            <i class="bi @(isOpen ? "bi-eye-slash" : "bi-eye") me-1"></i>@(isOpen ? "Esconder" : "Ver módulo")
+                        </button>
+                        @if (proposal.Status == ProposalStatus.WithTeacher)
+                        {
+                            <button class="btn btn-sm btn-primary rounded-pill px-3" @onclick="() => StartNote(proposal, forward: true)">
+                                <i class="bi bi-send me-1"></i>Enviar ao Suporte
+                            </button>
+                        }
+                        <button class="btn btn-sm btn-outline-danger rounded-pill px-3" @onclick="() => StartNote(proposal, forward: false)">
+                            <i class="bi bi-x-lg me-1"></i>Recusar
+                        </button>
+                    </div>
+                }
+                @if (errors.TryGetValue(-proposal.Id, out var error))
+                {
+                    <div class="text-danger small mt-2">@error</div>
+                }
+            </div>
+        </div>
+    };
+
     protected override async Task OnInitializedAsync()
     {
         try
         {
             requests = await Http.GetFromJsonAsync<List<ExtensionRequestDto>>("api/ExtensionRequest/pending") ?? new();
+            await LoadProposalsAsync();
         }
         catch (Exception ex)
         {
