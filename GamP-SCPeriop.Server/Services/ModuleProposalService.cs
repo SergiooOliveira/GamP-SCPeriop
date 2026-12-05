@@ -34,6 +34,8 @@ namespace GamP_SCPeriop.Server.Services
                 : new List<ModuleComponent>();
 
             var snapshot = ModuleDiff.Snapshot(copy, copy.Components, baseComponents);
+            var earlier = await _context.ModuleProposals.Where(p => p.ModuleId == moduleId).Select(p => p.SnapshotJson).ToListAsync();
+            ModuleDiff.DropAlreadyProposed(snapshot, earlier.Select(json => JsonSerializer.Deserialize<ModuleTreeDto>(json)!));
             var changes = CountChanges(snapshot);
             if (changes == 0) return (null, "Não há alterações para propor.");
 

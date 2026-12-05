@@ -1,6 +1,8 @@
 ﻿@page "/admin/dashboard"
 @attribute [Authorize(Roles = "Support")]
 @layout TopNavBarLayout
+@using GamP_SCPeriop.Shared.Entity.Model
+@inject HttpClient Http
 @inject NavigationManager Nav
 
 <div class="container mt-4">
@@ -81,6 +83,10 @@
 
                     <h4 class="fw-bold text-dark mb-2" style="line-height: 1.2;">
                         Pedidos
+                        @if (pending > 0)
+                        {
+                            <span class="badge rounded-pill text-bg-danger align-middle ms-1" style="font-size: .8rem;" title="Por decidir">@pending</span>
+                        }
                     </h4>
 
                     <p class="text-secondary small mt-auto mb-0">
@@ -103,6 +109,19 @@
 </div>
 
 @code {
+    // extension requests to decide + proposals waiting for Suporte to merge
+    private int pending;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            pending = ((await Http.GetFromJsonAsync<List<ExtensionRequestDto>>("api/ExtensionRequest/pending"))?.Count ?? 0)
+                    + ((await Http.GetFromJsonAsync<List<ModuleProposalDto>>("api/ModuleProposal/with-support"))?.Count ?? 0);
+        }
+        catch (Exception ex) { Console.WriteLine($"Pending count unavailable: {ex.Message}"); }
+    }
+
     private string GenerateRandomPassword()
     {
         var chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!@#$%^&*";

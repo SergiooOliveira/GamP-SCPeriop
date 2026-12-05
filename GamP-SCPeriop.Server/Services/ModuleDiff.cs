@@ -98,6 +98,39 @@ namespace GamP_SCPeriop.Server.Services
             };
         }
 
+        /// <summary>
+        /// Unmarks the changes an earlier proposal from the same copy already carried (whatever came of it), so they are not sent
+        /// twice. A change left inside an unmarked group (a new child of an already proposed group) becomes a change of its own.
+        /// </summary>
+        public static void DropAlreadyProposed(ModuleTreeDto snapshot, IEnumerable<ModuleTreeDto> earlier)
+        {
+            var seen = earlier.SelectMany(e => e.Stages.SelectMany(s => Signatures(s.Stage, null, s.Items))).ToHashSet();
+            foreach (var stage in snapshot.Stages) Walk(stage.Stage, null, stage.Items, insideChange: false);
+
+            void Walk(Shared.Enum.ModuleStage stage, string? parent, List<ItemTreeDto> items, bool insideChange)
+            {
+                foreach (var item in items)
+                {
+                    if (item.Change != ItemChange.None && seen.Contains(Signature(stage, parent, item)))
+                    {
+                        item.Change = ItemChange.None;
+                        item.Key = null;
+                        item.OldTitle = null;
+                        item.OldWeight = null;
+                    }
+                    if (item.Change != ItemChange.None && !insideChange) item.Key ??= Guid.NewGuid().ToString("N");
+                    Walk(stage, item.Title, item.Children, insideChange || item.Change != ItemChange.None);
+                }
+            }
+        }
+
+        private static IEnumerable<string> Signatures(Shared.Enum.ModuleStage stage, string? parent, List<ItemTreeDto> items) =>
+            items.SelectMany(i => (i.Change == ItemChange.None ? Enumerable.Empty<string>() : new[] { Signature(stage, parent, i) })
+                .Concat(Signatures(stage, i.Title, i.Children)));
+
+        private static string Signature(Shared.Enum.ModuleStage stage, string? parent, ItemTreeDto item) =>
+            $"{(int)stage}|{parent?.Trim().ToLowerInvariant()}|{item.Title.Trim().ToLowerInvariant()}|{item.Change}|{item.Weight:0.##}";
+
         private static string? ParentTitle(ModuleComponent c, IReadOnlyDictionary<int, ModuleComponent> all) =>
             c.ParentComponentId is int parentId && all.TryGetValue(parentId, out var parent) ? parent.Title : null;
 
