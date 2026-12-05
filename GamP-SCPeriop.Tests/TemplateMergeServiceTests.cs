@@ -116,6 +116,29 @@ namespace GamP_SCPeriop.Tests
         }
 
         [Fact]
+        public async Task Proposals_from_another_template_with_the_same_module_name_are_left_out()
+        {
+            var other = new PathwayTemplate { Title = "Outro molde", ModuleTemplates = { new ModuleTemplate { Title = "Instrumentação" } } };
+            db.PathwayTemplates.Add(other);
+            db.SaveChanges();
+            var otherPathway = new Pathway { Title = "Outro bloco", ProfessorId = teacher.Id, PathwayTemplateId = other.Id };
+            pathway.PathwayTemplateId = template.Id;
+            db.Pathways.Add(otherPathway);
+            db.SaveChanges();
+            var e3 = new Enrollment { StudentId = e1.StudentId, PathwayId = otherPathway.Id, SupervisorId = v2.Id };
+            db.Enrollments.Add(e3);
+            db.SaveChanges();
+
+            var mine = Proposal(e1, v1, ProposalStatus.WithSupport, "Instrumentação", ("Deste molde", "k1"));
+            Proposal(e3, v2, ProposalStatus.WithSupport, "Instrumentação", ("Do outro molde", "k2"));
+
+            var merge = await service.LoadAsync(moduleTemplate.Id);
+
+            Assert.Equal(mine.Id, merge!.Proposals.Single().Id);
+            Assert.Equal(moduleTemplate.Id, (await new ModuleProposalService(db).GetAsync(mine.Id))!.ModuleTemplateId);
+        }
+
+        [Fact]
         public async Task Each_change_is_decided_independently()
         {
             var p1 = Proposal(e1, v1, ProposalStatus.WithSupport, "Instrumentação", ("Apresentar-se pelo nome", "k1"));
@@ -192,6 +215,7 @@ namespace GamP_SCPeriop.Tests
 
             Assert.DoesNotContain("Verificar o instrumental", await TitlesOf(existing.Id));
             Assert.Contains("Verificar o instrumental", await TitlesOf(created.Id));
+            Assert.Equal(template.Id, created.PathwayTemplateId);
         }
 
         public void Dispose() => db.Dispose();

@@ -50,7 +50,9 @@ namespace GamP_SCPeriop.Server.Services
                 TemplateTitle = module.PathwayTemplate?.Title ?? string.Empty,
                 Template = ToTree(module),
                 Proposals = await _proposals.DetailsAsync(_context.ModuleProposals
-                    .Where(p => p.Status == ProposalStatus.WithSupport && p.ModuleTitle.ToLower() == title))
+                    .Where(p => p.Status == ProposalStatus.WithSupport && p.ModuleTitle.ToLower() == title)
+                    // same name in another template: not this one (pathways created before the label match by name)
+                    .Where(p => p.Enrollment!.Pathway!.PathwayTemplateId == null || p.Enrollment.Pathway.PathwayTemplateId == module.PathwayTemplateId))
             };
         }
 

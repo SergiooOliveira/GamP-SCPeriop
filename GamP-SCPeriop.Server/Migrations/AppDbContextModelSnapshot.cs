@@ -428,6 +428,9 @@ namespace GamP_SCPeriop.Server.Migrations
                     b.Property<int>("MinimumPassScore")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PathwayTemplateId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ProfessorId")
                         .HasColumnType("int");
 
@@ -439,6 +442,8 @@ namespace GamP_SCPeriop.Server.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PathwayTemplateId");
 
                     b.HasIndex("ProfessorId");
 
@@ -1026,6 +1031,11 @@ namespace GamP_SCPeriop.Server.Migrations
 
             modelBuilder.Entity("GamP_SCPeriop.Shared.Data.Pathway", b =>
                 {
+                    b.HasOne("GamP_SCPeriop.Shared.Data.Template.PathwayTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("PathwayTemplateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("GamP_SCPeriop.Shared.Data.User", "Professor")
                         .WithMany()
                         .HasForeignKey("ProfessorId")

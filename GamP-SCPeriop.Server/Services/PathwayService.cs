@@ -52,6 +52,7 @@ namespace GamP_SCPeriop.Server.Services
 
                 if (template != null)
                 {
+                    pathway.PathwayTemplateId = template.Id;
                     foreach (var modTpl in template.ModuleTemplates.OrderBy(m => m.OrderIndex))
                     {
                         // Clona o Módulo (a ordem também: antes perdia-se)

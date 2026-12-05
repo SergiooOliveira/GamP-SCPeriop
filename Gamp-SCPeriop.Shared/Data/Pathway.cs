@@ -15,6 +15,9 @@ namespace GamP_SCPeriop.Shared.Data
         public User? Professor { get; set; }
         public bool IsArchived { get; set; } = false;
 
+        // Only a label of where the pathway came from: its modules are copies, so template changes never reach it
+        public int? PathwayTemplateId { get; set; }
+
         public List<Module> Modules { get; set; } = new();
 
         public DateTime? StartDate { get; set; }

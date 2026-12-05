@@ -89,6 +89,13 @@ namespace GamP_SCPeriop.Server.Data
                 entity.HasIndex(r => new { r.EnrollmentId, r.ModuleId, r.Stage, r.Status });
             });
 
+            // Deleting a template only clears the label on pathways made from it
+            modelBuilder.Entity<Pathway>()
+                .HasOne<GamP_SCPeriop.Shared.Data.Template.PathwayTemplate>()
+                .WithMany()
+                .HasForeignKey(p => p.PathwayTemplateId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             modelBuilder.Entity<ModuleProposal>(entity =>
             {
                 entity.HasOne(p => p.Enrollment).WithMany()

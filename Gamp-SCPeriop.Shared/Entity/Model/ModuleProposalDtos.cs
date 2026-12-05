@@ -17,6 +17,7 @@ namespace GamP_SCPeriop.Shared.Entity.Model
         public string? TeacherNote { get; set; }
         public int ChangeCount { get; set; }
         public DateTime CreatedAt { get; set; }
+        public int? ModuleTemplateId { get; set; } // the template module it would go into, when the pathway knows its template
     }
 
     public class ModuleProposalDetailDto : ModuleProposalDto

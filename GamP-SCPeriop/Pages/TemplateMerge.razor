@@ -191,6 +191,8 @@
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "id")] public int? ModuleTemplateId { get; set; }
+    // Fallback for pathways created before they remembered their template: the first template module with this name
     [SupplyParameterFromQuery(Name = "module")] public string? ModuleTitle { get; set; }
 
     /// <summary>One proposed change, with where it was proposed</summary>
@@ -215,7 +217,7 @@
         try
         {
             options = await Http.GetFromJsonAsync<List<TemplateModuleOptionDto>>("api/ModuleProposal/template-modules") ?? new();
-            var preselected = options.FirstOrDefault(o => string.Equals(o.ModuleTitle.Trim(), ModuleTitle?.Trim(), StringComparison.OrdinalIgnoreCase));
+            var preselected = options.FirstOrDefault(o => o.Id == ModuleTemplateId) ?? options.FirstOrDefault(o => string.Equals(o.ModuleTitle.Trim(), ModuleTitle?.Trim(), StringComparison.OrdinalIgnoreCase));
             if (preselected != null) await LoadAsync(preselected.Id);
         }
         catch (Exception ex)

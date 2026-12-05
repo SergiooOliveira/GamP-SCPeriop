@@ -153,7 +153,7 @@
     {
         <h6 class="fw-bold text-muted text-uppercase small mb-2" style="letter-spacing: .5px;">Para o molde</h6>
         <div class="d-flex flex-column gap-3">
-            @foreach (var group in withSupport.GroupBy(p => p.ModuleTitle.Trim().ToLowerInvariant()))
+            @foreach (var group in withSupport.GroupBy(p => (p.ModuleTemplateId, Title: p.ModuleTitle.Trim().ToLowerInvariant())))
             {
                 var title = group.First().ModuleTitle;
                 <div class="card border-0 shadow-sm" style="border-radius: 16px;">
@@ -163,7 +163,7 @@
                                 <h6 class="fw-bold mb-0">@title</h6>
                                 <small class="text-muted">@group.Count() @(group.Count() == 1 ? "proposta" : "propostas") · @group.Sum(p => p.ChangeCount) @(group.Sum(p => p.ChangeCount) == 1 ? "alteração" : "alterações")</small>
                             </div>
-                            <button class="btn btn-sm btn-primary rounded-pill px-3" @onclick='() => Nav.NavigateTo($"/templates/merge?module={Uri.EscapeDataString(title)}")'>
+                            <button class="btn btn-sm btn-primary rounded-pill px-3" @onclick='() => Nav.NavigateTo(group.Key.ModuleTemplateId is int id ? $"/templates/merge?id={id}" : $"/templates/merge?module={Uri.EscapeDataString(title)}")'>
                                 <i class="bi bi-intersect me-1"></i>Juntar no molde
                             </button>
                         </div>

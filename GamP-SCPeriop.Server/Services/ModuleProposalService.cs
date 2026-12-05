@@ -124,7 +124,10 @@ namespace GamP_SCPeriop.Server.Services
                     Proposal = p,
                     StudentName = p.Enrollment!.Student!.FullName,
                     PathwayTitle = p.Enrollment.Pathway!.Title,
-                    ProposedByName = _context.Users.Where(u => u.Id == p.ProposedById).Select(u => u.FullName).FirstOrDefault()
+                    ProposedByName = _context.Users.Where(u => u.Id == p.ProposedById).Select(u => u.FullName).FirstOrDefault(),
+                    ModuleTemplateId = _context.ModuleTemplates
+                        .Where(m => m.PathwayTemplateId == p.Enrollment.Pathway.PathwayTemplateId && m.Title.ToLower() == p.ModuleTitle.ToLower())
+                        .Select(m => (int?)m.Id).FirstOrDefault()
                 })
                 .ToListAsync();
 
@@ -144,6 +147,7 @@ namespace GamP_SCPeriop.Server.Services
                     TeacherNote = x.Proposal.TeacherNote,
                     ChangeCount = CountChanges(snapshot),
                     CreatedAt = x.Proposal.CreatedAt,
+                    ModuleTemplateId = x.ModuleTemplateId,
                     Snapshot = snapshot
                 };
             }).ToList();
