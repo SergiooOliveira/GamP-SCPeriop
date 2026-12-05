@@ -47,7 +47,7 @@
 
         <div class="row g-4">
             <div class="col-lg-8 order-2 order-lg-1">
-                <ModuleEditor Tree="merge.Template" CanGrade="true" CanEditModuleHeader="false">
+                <ModuleEditor Tree="merge.Template" CanGrade="true" CanEditModuleHeader="false" OnExternalDrop="DropAt">
                     <ItemExtras Context="item">
                         @{ var chips = Pending.Where(c => ChipTarget(c) == item).ToList(); }
                         @if (chips.Any())
@@ -69,7 +69,7 @@
                         @if (dragged != null)
                         {
                             <div class="merge-drop mt-3 p-3 text-center small text-muted rounded" @ondragover:preventDefault="true" @ondrop="() => Drop(stage.Stage)">
-                                <i class="bi bi-box-arrow-in-down me-1"></i>Largue aqui para juntar a @stage.Stage.DisplayName()
+                                <i class="bi bi-box-arrow-in-down me-1"></i>Largue aqui para juntar no fim de @stage.Stage.DisplayName(), ou entre dois parâmetros para o pôr nesse sítio
                             </div>
                         }
                     </StageExtras>
@@ -111,7 +111,7 @@
                     <h6 class="fw-bold mb-1"><i class="bi bi-inboxes me-2"></i>Parâmetros propostos</h6>
                     <p class="small text-muted mb-3">
                         @(merge.Proposals.Count) @(merge.Proposals.Count == 1 ? "proposta" : "propostas") para este módulo.
-                        Arraste um parâmetro para uma fase ou use "Adicionar a…".
+                        Arraste um parâmetro para o sítio certo de uma fase, ou use "Adicionar a…".
                     </p>
 
                     @if (!panel.Any())
@@ -148,6 +148,7 @@
                                     {
                                         <select class="form-select form-select-sm w-auto" aria-label="Fase" value="@((int)TargetStage(change))"
                                                 @onchange="e => targetStages[key] = (ModuleStage)int.Parse(e.Value!.ToString()!)">
+                                            <option value="0">Todas as fases práticas</option>
                                             @foreach (var s in merge.Template.Stages)
                                             {
                                                 <option value="@((int)s.Stage)">@s.Stage.DisplayName()</option>
@@ -331,7 +332,10 @@
         feedback = null;
         if (change.Item.Change == ItemChange.Added)
         {
-            if (stage is ModuleStage s) StageOf(s)?.Items.Add(Copy(change.Item, DraftTitle(change)));
+            if (stage == AllPractical)
+                foreach (var practical in merge!.Template.Stages.Where(x => x.Stage != ModuleStage.Teorica))
+                    practical.Items.Add(Copy(change.Item, DraftTitle(change)));
+            else if (stage is ModuleStage s) StageOf(s)?.Items.Add(Copy(change.Item, DraftTitle(change)));
             else ChipTarget(change)?.Children.Add(Copy(change.Item));
         }
         else if (Target(change) is var (list, item))
@@ -348,6 +352,18 @@
     {
         feedback = null;
         decisions[(change.ProposalId, change.Item.Key!)] = false;
+    }
+
+    // "Todas as fases práticas" in the stage select (no stage has value 0)
+    private const ModuleStage AllPractical = 0;
+
+    /// <summary>A proposed parameter dropped between the template's parameters: it goes exactly there</summary>
+    private void DropAt((List<ItemTreeDto> List, int Index) at)
+    {
+        if (dragged == null || dragged.Item.Change != ItemChange.Added || dragged.Parent != null) return;
+        at.List.Insert(at.Index, Copy(dragged.Item, DraftTitle(dragged)));
+        decisions[(dragged.ProposalId, dragged.Item.Key!)] = true;
+        dragged = null;
     }
 
     private void Drop(ModuleStage stage)

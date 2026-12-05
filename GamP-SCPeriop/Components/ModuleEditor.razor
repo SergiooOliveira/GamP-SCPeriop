@@ -77,13 +77,48 @@
     [Parameter] public bool CanEditModuleHeader { get; set; }
     [Parameter] public RenderFragment<ItemTreeDto>? ItemExtras { get; set; }
     [Parameter] public RenderFragment<StageTreeDto>? StageExtras { get; set; }
+    /// <summary>Something dragged from outside the editor (a proposed parameter) was dropped before a main item</summary>
+    [Parameter] public EventCallback<(List<ItemTreeDto> List, int Index)> OnExternalDrop { get; set; }
+
+    // Reordering (Professor/Suporte): only within the same list, which keeps weights and parents as they are
+    private List<ItemTreeDto>? dragList;
+    private ItemTreeDto? dragItem, dropBefore;
+
+    private async Task DropAsync(List<ItemTreeDto> siblings, ItemTreeDto target, bool isChild)
+    {
+        dropBefore = null;
+        if (dragItem != null)
+        {
+            if (dragList == siblings && dragItem != target)
+            {
+                siblings.Remove(dragItem);
+                siblings.Insert(siblings.IndexOf(target), dragItem);
+            }
+        }
+        else if (!isChild)
+        {
+            await OnExternalDrop.InvokeAsync((siblings, siblings.IndexOf(target)));
+        }
+        dragItem = null;
+        dragList = null;
+    }
 
     private void Add(List<ItemTreeDto> list) => list.Add(new ItemTreeDto { Title = string.Empty, Weight = 0, CanRemove = true });
 
     private RenderFragment RenderRow(ItemTreeDto item, List<ItemTreeDto> siblings, bool stageLocked, bool isChild) => __builder =>
     {
         var readOnly = item.Locked || stageLocked;
-        <div class="d-flex align-items-center gap-2">
+        var canMove = CanGrade && !stageLocked;
+        <div class="d-flex align-items-center gap-2 @(dropBefore == item ? "module-editor-drop-before" : "")"
+             @ondragover:preventDefault="canMove" @ondragenter="() => { if (canMove) dropBefore = item; }"
+             @ondrop="() => canMove ? DropAsync(siblings, item, isChild) : Task.CompletedTask">
+            @if (canMove)
+            {
+                <span class="text-muted module-editor-grip d-none d-lg-inline" draggable="true" title="Arrastar para mudar a ordem"
+                      @ondragstart="() => { dragItem = item; dragList = siblings; }" @ondragend="() => { dragItem = null; dropBefore = null; }">
+                    <i class="bi bi-grip-vertical"></i>
+                </span>
+            }
             @if (isChild)
             {
                 <i class="bi bi-arrow-return-right text-muted"></i>
