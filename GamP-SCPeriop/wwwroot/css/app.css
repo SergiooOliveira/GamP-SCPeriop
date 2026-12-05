@@ -410,11 +410,12 @@ body * {
 /* Template merge: proposals floating on parameters, drop zones, side panel */
 .merge-chip { background: var(--bs-success-bg-subtle); border: 1px solid var(--bs-success-border-subtle); color: var(--bs-body-color); }
 .merge-drag-block { cursor: grab; border: 2px solid transparent; }
-.merge-drag-block.is-dragged { border: 2px dotted var(--bs-primary); opacity: .6; }
+/* the spot being dragged from stays painted as a placeholder */
+.merge-drag-block.is-dragged, .module-editor-dragging { border: 2px dotted var(--brand); border-radius: var(--bs-border-radius); background: var(--em-curso-bg); }
+.merge-drag-block.is-dragged > *, .module-editor-dragging > * { opacity: .35; }
 /* sticks just under the app's sticky top bar (about 160px tall on desktop) */
 @media (min-width: 992px) { .merge-panel { position: sticky; top: 11rem; max-height: calc(100vh - 12rem); overflow-y: auto; } }
 .merge-weights { border: 1px solid var(--bs-warning-border-subtle); background: var(--bs-warning-bg-subtle); }
 .merge-weights .table { --bs-table-bg: transparent; }
 .module-editor-grip { cursor: grab; }
-.module-editor-ghost { opacity: .6; border: 2px dashed var(--bs-primary); border-radius: 8px; background: var(--bs-primary-bg-subtle); color: var(--bs-primary-text-emphasis); padding: .45rem .75rem; }
-.module-editor-dragging { opacity: .35; }
+.module-editor-ghost { opacity: .6; border: 2px dashed var(--brand); border-radius: 8px; background: var(--em-curso-bg); color: var(--ink); padding: .45rem .75rem; }
