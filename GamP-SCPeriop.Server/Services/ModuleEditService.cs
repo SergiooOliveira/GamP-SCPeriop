@@ -81,7 +81,8 @@ namespace GamP_SCPeriop.Server.Services
             }
             else
             {
-                foreach (var stage in stages)
+                // a stage that came off 100% only blocks the save when this save changes its weights
+                foreach (var stage in stages.Where(s => WeightsChanged(s, existing, removed)))
                 {
                     var error = CheckWeights(stage);
                     if (error != null) return error;
@@ -169,6 +170,13 @@ namespace GamP_SCPeriop.Server.Services
                     Apply(item.Children, c, stage);
                 }
             }
+        }
+
+        private static bool WeightsChanged(StageTreeDto stage, IReadOnlyDictionary<int, ModuleComponent> existing, IEnumerable<ModuleComponent> removed)
+        {
+            IEnumerable<ItemTreeDto> All(IEnumerable<ItemTreeDto> items) => items.SelectMany(i => new[] { i }.Concat(All(i.Children)));
+            return removed.Any(c => c.Stage == stage.Stage && c.Weight > 0)
+                || All(stage.Items).Any(i => i.Id is int id && existing.TryGetValue(id, out var c) ? Math.Abs(c.Weight - i.Weight) > 0.001f : i.Weight > 0);
         }
 
         /// <summary>Graded main items of a stage, and graded sub-items of each group, must total 100% (descriptive items never count)</summary>

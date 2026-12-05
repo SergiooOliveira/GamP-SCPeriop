@@ -183,6 +183,21 @@ namespace GamP_SCPeriop.Tests
         }
 
         [Fact]
+        public async Task A_stage_already_off_100_only_blocks_when_its_weights_are_touched()
+        {
+            db.ModuleComponents.Single(c => c.Id == mesa.Id).Weight = 40;   // came this way, not this teacher's doing
+            db.SaveChanges();
+
+            var tree = await LoadAsync(Prof);
+            Stage(tree, ModuleStage.Teorica).Items.Add(new ItemTreeDto { Title = "Descrever", Weight = 0 });
+            Assert.Null(await service.SaveAsync(enrollment.Id, copy.Id, tree, Prof, Today));
+
+            tree = await LoadAsync(Prof);
+            Stage(tree, ModuleStage.PraticaAssistida).Items.Add(new ItemTreeDto { Title = "Pesado", Weight = 5 });
+            Assert.Equal("Os pesos de \"Prática Assistida\" têm de somar 100% (estão em 95%).", await service.SaveAsync(enrollment.Id, copy.Id, tree, Prof, Today));
+        }
+
+        [Fact]
         public async Task Teacher_sub_items_of_a_group_must_total_100()
         {
             var tree = await LoadAsync(Prof);
