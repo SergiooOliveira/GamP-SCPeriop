@@ -409,7 +409,8 @@ body * {
 
 /* Template merge: proposals floating on parameters, drop zones, side panel */
 .merge-chip { background: var(--bs-success-bg-subtle); border: 1px solid var(--bs-success-border-subtle); color: var(--bs-body-color); }
-.merge-card[draggable="true"] { cursor: grab; }
+.merge-drag-block { cursor: grab; border: 2px solid transparent; }
+.merge-drag-block.is-dragged { border: 2px dotted var(--bs-primary); opacity: .6; }
 /* sticks just under the app's sticky top bar (about 160px tall on desktop) */
 @media (min-width: 992px) { .merge-panel { position: sticky; top: 11rem; max-height: calc(100vh - 12rem); overflow-y: auto; } }
 .merge-weights { border: 1px solid var(--bs-warning-border-subtle); background: var(--bs-warning-bg-subtle); }

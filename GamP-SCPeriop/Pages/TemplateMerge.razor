@@ -103,7 +103,7 @@
                     <h6 class="fw-bold mb-1"><i class="bi bi-inboxes me-2"></i>Parâmetros propostos</h6>
                     <p class="small text-muted mb-3">
                         @(merge.Proposals.Count) @(merge.Proposals.Count == 1 ? "proposta" : "propostas") para este módulo.
-                        Arraste um parâmetro para o sítio certo de uma fase, ou use "Adicionar a…".
+                        Arraste um parâmetro para o sítio certo de uma fase, ou escolha a fase e clique em Adicionar.
                     </p>
 
                     @if (!panel.Any())
@@ -114,31 +114,36 @@
                         @foreach (var change in panel)
                         {
                             var key = change.Item.Key!;
-                            <div class="merge-card p-2 rounded border @(change.Item.Change == ItemChange.Added ? "" : "border-warning")"
-                                 draggable="@(change.Item.Change == ItemChange.Added ? "true" : "false")"
-                                 @ondragstart="() => dragged = change" @ondragend="() => dragged = null">
-                                @if (change.Item.Change == ItemChange.Added)
+                            var isNew = change.Item.Change == ItemChange.Added;
+                            <div class="merge-card p-2 rounded border @(isNew ? "" : "border-warning")">
+                                <div class="small text-muted mb-2">@change.Proposer · @change.Stage.DisplayName()@(change.Parent == null ? "" : $" › {change.Parent}")</div>
+
+                                @if (isNew)
                                 {
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <i class="bi bi-grip-vertical text-muted d-none d-lg-inline" title="Arrastar"></i>
-                                        <input class="form-control form-control-sm fw-bold" maxlength="200" aria-label="Nome do parâmetro proposto"
-                                               value="@DraftTitle(change)" @onchange="e => draftTitles[key] = e.Value?.ToString() ?? string.Empty" />
+                                    @* only the parameter itself is dragged; dotted while it is *@
+                                    <div class="merge-drag-block rounded p-1 mb-2 @(dragged == change ? "is-dragged" : "")" draggable="true"
+                                         @ondragstart="() => dragged = change" @ondragend="() => dragged = null">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <i class="bi bi-grip-vertical text-muted d-none d-lg-inline" title="Arrastar"></i>
+                                            <input class="form-control form-control-sm fw-bold" maxlength="200" aria-label="Nome do parâmetro proposto"
+                                                   value="@DraftTitle(change)" @onchange="e => draftTitles[key] = e.Value?.ToString() ?? string.Empty" />
+                                        </div>
+                                        @foreach (var child in change.Item.Children)
+                                        {
+                                            <div class="small ms-4 mt-1"><i class="bi bi-arrow-return-right text-muted me-1"></i>@child.Title</div>
+                                        }
                                     </div>
-                                    @foreach (var child in change.Item.Children)
-                                    {
-                                        <div class="small text-muted ms-4"><i class="bi bi-arrow-return-right me-1"></i>@child.Title</div>
-                                    }
                                 }
                                 else
                                 {
-                                    <div class="small fw-semibold mb-1">@ChipText(change)</div>
-                                    <div class="small text-muted mb-1">Este item já não existe no molde com este nome.</div>
+                                    <div class="small fw-semibold">@ChipText(change)</div>
+                                    <div class="small text-muted mb-2">Este item já não existe no molde com este nome.</div>
                                 }
-                                <div class="small text-muted mb-2">@change.Proposer · proposto em @change.Stage.DisplayName()@(change.Parent == null ? "" : $" › {change.Parent}")</div>
-                                <div class="d-flex flex-wrap gap-2 align-items-center">
-                                    @if (change.Item.Change == ItemChange.Added)
+
+                                <div class="d-flex gap-2 align-items-center">
+                                    @if (isNew)
                                     {
-                                        <select class="form-select form-select-sm w-auto" aria-label="Fase" value="@((int)TargetStage(change))"
+                                        <select class="form-select form-select-sm flex-grow-1" style="min-width: 0;" aria-label="Fase onde adicionar" value="@((int)TargetStage(change))"
                                                 @onchange="e => targetStages[key] = (ModuleStage)int.Parse(e.Value!.ToString()!)">
                                             <option value="0">Todas as fases práticas</option>
                                             @foreach (var s in merge.Template.Stages)
@@ -146,13 +151,15 @@
                                                 <option value="@((int)s.Stage)">@s.Stage.DisplayName()</option>
                                             }
                                         </select>
-                                        <button type="button" class="btn btn-sm btn-success" @onclick="() => Accept(change, TargetStage(change))">Adicionar a…</button>
+                                        <button type="button" class="btn btn-sm btn-success flex-shrink-0" @onclick="() => Accept(change, TargetStage(change))">Adicionar</button>
                                     }
                                     else
                                     {
                                         <button type="button" class="btn btn-sm btn-outline-success" title="Fica registada como aceite; ajuste o molde à mão" @onclick="() => Accept(change, null)">Aceitar</button>
                                     }
-                                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => Discard(change)">Descartar</button>
+                                    <button type="button" class="btn btn-sm btn-link text-danger p-1 ms-auto flex-shrink-0" title="Descartar" aria-label="Descartar @change.Item.Title" @onclick="() => Discard(change)">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
                                 </div>
                             </div>
                         }
