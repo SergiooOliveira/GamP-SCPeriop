@@ -39,18 +39,27 @@
             </div>
 
             <div class="d-flex flex-column gap-2">
-                @foreach (var item in stage.Items)
+                @for (var i = 0; i < stage.Items.Count; i++)
                 {
-                    <div>
+                    var item = stage.Items[i];
+                    @Ghost(stage.Items, i, isChild: false)
+                    <div class="@(dragItem == item ? "module-editor-dragging" : "")">
                         @RenderRow(item, stage.Items, stage.Locked, isChild: false)
-                        <div class="ms-4 mt-1 d-flex flex-column gap-1">
-                            @foreach (var child in item.Children)
+                        <div class="@(CanGrade ? "ms-5" : "ms-4") mt-1 d-flex flex-column gap-1">
+                            @for (var j = 0; j < item.Children.Count; j++)
                             {
-                                @RenderRow(child, item.Children, stage.Locked, isChild: true)
+                                var child = item.Children[j];
+                                @Ghost(item.Children, j, isChild: true)
+                                <div class="@(dragItem == child ? "module-editor-dragging" : "")">
+                                    @RenderRow(child, item.Children, stage.Locked, isChild: true)
+                                </div>
                             }
+                            @Ghost(item.Children, item.Children.Count, isChild: true)
                             @if (!stage.Locked)
                             {
-                                <button type="button" class="btn btn-sm text-muted text-start module-editor-add" @onclick="() => Add(item.Children)">
+                                <button type="button" class="btn btn-sm text-muted text-start module-editor-add"
+                                        @ondragenter="() => Hover(item.Children, item.Children.Count)" @ondragover:preventDefault="true"
+                                        @ondrop="() => DropAsync(item.Children)" @onclick="() => Add(item.Children)">
                                     <i class="bi bi-arrow-return-right me-2"></i>+ sub-parâmetro…
                                 </button>
                             }
@@ -58,14 +67,16 @@
                         @ItemExtras?.Invoke(item)
                     </div>
                 }
+                @Ghost(stage.Items, stage.Items.Count, isChild: false)
                 @if (!stage.Locked)
                 {
-                    <button type="button" class="btn btn-sm text-muted text-start module-editor-add" @onclick="() => Add(stage.Items)">
+                    <button type="button" class="btn btn-sm text-muted text-start module-editor-add"
+                            @ondragenter="() => Hover(stage.Items, stage.Items.Count)" @ondragover:preventDefault="true"
+                            @ondrop="() => DropAsync(stage.Items)" @onclick="() => Add(stage.Items)">
                         <i class="bi bi-plus-lg me-2"></i>+ novo parâmetro nesta fase…
                     </button>
                 }
             </div>
-            @StageExtras?.Invoke(stage)
         </section>
     }
 </div>
@@ -76,32 +87,66 @@
     [Parameter] public bool CanGrade { get; set; }
     [Parameter] public bool CanEditModuleHeader { get; set; }
     [Parameter] public RenderFragment<ItemTreeDto>? ItemExtras { get; set; }
-    [Parameter] public RenderFragment<StageTreeDto>? StageExtras { get; set; }
-    /// <summary>Something dragged from outside the editor (a proposed parameter) was dropped before a main item</summary>
+    /// <summary>Title of something being dragged from outside the editor (a proposed parameter); null when nothing is</summary>
+    [Parameter] public string? ExternalDragTitle { get; set; }
+    /// <summary>The outside item was dropped at this position of a stage's parameters</summary>
     [Parameter] public EventCallback<(List<ItemTreeDto> List, int Index)> OnExternalDrop { get; set; }
 
-    // Reordering (Professor/Suporte): only within the same list, which keeps weights and parents as they are
-    private List<ItemTreeDto>? dragList;
-    private ItemTreeDto? dragItem, dropBefore;
+    // Reordering (Professor/Suporte): only within the same list, which keeps weights and parents as they are.
+    // While dragging, a translucent copy shows where the item would land (dropList at dropIndex).
+    private List<ItemTreeDto>? dragList, dropList;
+    private ItemTreeDto? dragItem;
+    private int dropIndex;
 
-    private async Task DropAsync(List<ItemTreeDto> siblings, ItemTreeDto target, bool isChild)
+    private bool Dragging => dragItem != null || ExternalDragTitle != null;
+
+    // an outside drag ended (dropped or cancelled): its preview goes with it
+    protected override void OnParametersSet() { if (!Dragging) dropList = null; }
+
+    private bool Accepts(List<ItemTreeDto> list) =>
+        dragItem != null ? dragList == list : ExternalDragTitle != null && Tree.Stages.Any(s => s.Items == list);
+
+    private void Hover(List<ItemTreeDto> list, int index)
     {
-        dropBefore = null;
-        if (dragItem != null)
+        if (!Accepts(list)) return;
+        dropList = list;
+        dropIndex = index;
+    }
+
+    private async Task DropAsync(List<ItemTreeDto> list)
+    {
+        if (dropList == list)
         {
-            if (dragList == siblings && dragItem != target)
+            if (dragItem != null)
             {
-                siblings.Remove(dragItem);
-                siblings.Insert(siblings.IndexOf(target), dragItem);
+                var from = list.IndexOf(dragItem);
+                list.RemoveAt(from);
+                list.Insert(from < dropIndex ? dropIndex - 1 : dropIndex, dragItem);
+            }
+            else if (ExternalDragTitle != null)
+            {
+                await OnExternalDrop.InvokeAsync((list, dropIndex));
             }
         }
-        else if (!isChild)
-        {
-            await OnExternalDrop.InvokeAsync((siblings, siblings.IndexOf(target)));
-        }
+        EndDrag();
+    }
+
+    private void EndDrag()
+    {
         dragItem = null;
         dragList = null;
+        dropList = null;
     }
+
+    private RenderFragment Ghost(List<ItemTreeDto> list, int index, bool isChild) => __builder =>
+    {
+        @if (Dragging && dropList == list && dropIndex == index)
+        {
+            <div class="module-editor-ghost @(isChild ? "small" : "fw-bold")" @ondragover:preventDefault="true" @ondrop="() => DropAsync(list)">
+                <i class="bi bi-grip-vertical me-2"></i>@(dragItem?.Title ?? ExternalDragTitle)
+            </div>
+        }
+    };
 
     private void Add(List<ItemTreeDto> list) => list.Add(new ItemTreeDto { Title = string.Empty, Weight = 0, CanRemove = true });
 
@@ -109,13 +154,13 @@
     {
         var readOnly = item.Locked || stageLocked;
         var canMove = CanGrade && !stageLocked;
-        <div class="d-flex align-items-center gap-2 @(dropBefore == item ? "module-editor-drop-before" : "")"
-             @ondragover:preventDefault="canMove" @ondragenter="() => { if (canMove) dropBefore = item; }"
-             @ondrop="() => canMove ? DropAsync(siblings, item, isChild) : Task.CompletedTask">
+        <div class="d-flex align-items-center gap-2"
+             @ondragover:preventDefault="canMove" @ondragenter="() => { if (canMove) Hover(siblings, siblings.IndexOf(item)); }"
+             @ondrop="() => canMove ? DropAsync(siblings) : Task.CompletedTask">
             @if (canMove)
             {
                 <span class="text-muted module-editor-grip d-none d-lg-inline" draggable="true" title="Arrastar para mudar a ordem"
-                      @ondragstart="() => { dragItem = item; dragList = siblings; }" @ondragend="() => { dragItem = null; dropBefore = null; }">
+                      @ondragstart="() => { dragItem = item; dragList = siblings; }" @ondragend="EndDrag">
                     <i class="bi bi-grip-vertical"></i>
                 </span>
             }

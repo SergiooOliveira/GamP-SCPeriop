@@ -409,11 +409,11 @@ body * {
 
 /* Template merge: proposals floating on parameters, drop zones, side panel */
 .merge-chip { background: var(--bs-success-bg-subtle); border: 1px solid var(--bs-success-border-subtle); color: var(--bs-body-color); }
-.merge-drop { border: 2px dashed var(--bs-primary); background: var(--bs-primary-bg-subtle); }
 .merge-card[draggable="true"] { cursor: grab; }
 /* sticks just under the app's sticky top bar (about 160px tall on desktop) */
 @media (min-width: 992px) { .merge-panel { position: sticky; top: 11rem; max-height: calc(100vh - 12rem); overflow-y: auto; } }
 .merge-weights { border: 1px solid var(--bs-warning-border-subtle); background: var(--bs-warning-bg-subtle); }
 .merge-weights .table { --bs-table-bg: transparent; }
 .module-editor-grip { cursor: grab; }
-.module-editor-drop-before { box-shadow: 0 -3px 0 var(--bs-primary); }
+.module-editor-ghost { opacity: .6; border: 2px dashed var(--bs-primary); border-radius: 8px; background: var(--bs-primary-bg-subtle); color: var(--bs-primary-text-emphasis); padding: .45rem .75rem; }
+.module-editor-dragging { opacity: .35; }

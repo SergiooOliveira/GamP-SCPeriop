@@ -47,7 +47,7 @@
 
         <div class="row g-4">
             <div class="col-lg-8 order-2 order-lg-1">
-                <ModuleEditor Tree="merge.Template" CanGrade="true" CanEditModuleHeader="false" OnExternalDrop="DropAt">
+                <ModuleEditor Tree="merge.Template" CanGrade="true" CanEditModuleHeader="false" ExternalDragTitle="@(dragged == null ? null : DraftTitle(dragged))" OnExternalDrop="DropAt">
                     <ItemExtras Context="item">
                         @{ var chips = Pending.Where(c => ChipTarget(c) == item).ToList(); }
                         @if (chips.Any())
@@ -65,14 +65,6 @@
                             </div>
                         }
                     </ItemExtras>
-                    <StageExtras Context="stage">
-                        @if (dragged != null)
-                        {
-                            <div class="merge-drop mt-3 p-3 text-center small text-muted rounded" @ondragover:preventDefault="true" @ondrop="() => Drop(stage.Stage)">
-                                <i class="bi bi-box-arrow-in-down me-1"></i>Largue aqui para juntar no fim de @stage.Stage.DisplayName(), ou entre dois parâmetros para o pôr nesse sítio
-                            </div>
-                        }
-                    </StageExtras>
                 </ModuleEditor>
             </div>
 
@@ -366,10 +358,6 @@
         dragged = null;
     }
 
-    private void Drop(ModuleStage stage)
-    {
-        if (dragged != null) Accept(dragged, stage);
-    }
 
     private async Task SaveAsync()
     {
