@@ -148,6 +148,13 @@
         }
     };
 
+    private static void Move(List<ItemTreeDto> list, ItemTreeDto item, int step)
+    {
+        var from = list.IndexOf(item);
+        list.RemoveAt(from);
+        list.Insert(from + step, item);
+    }
+
     private void Add(List<ItemTreeDto> list) => list.Add(new ItemTreeDto { Title = string.Empty, Weight = 0, CanRemove = true });
 
     private RenderFragment RenderRow(ItemTreeDto item, List<ItemTreeDto> siblings, bool stageLocked, bool isChild) => __builder =>
@@ -162,6 +169,12 @@
                 <span class="text-muted module-editor-grip d-none d-lg-inline" draggable="true" title="Arrastar para mudar a ordem"
                       @ondragstart="() => { dragItem = item; dragList = siblings; }" @ondragend="EndDrag">
                     <i class="bi bi-grip-vertical"></i>
+                </span>
+                @* touch screens have no drag: arrows instead *@
+                var index = siblings.IndexOf(item);
+                <span class="d-lg-none d-inline-flex flex-column flex-shrink-0">
+                    <button type="button" class="btn btn-link btn-sm text-muted p-0 lh-1" disabled="@(index == 0)" aria-label="Subir @item.Title" @onclick="() => Move(siblings, item, -1)"><i class="bi bi-chevron-up"></i></button>
+                    <button type="button" class="btn btn-link btn-sm text-muted p-0 lh-1" disabled="@(index == siblings.Count - 1)" aria-label="Descer @item.Title" @onclick="() => Move(siblings, item, 1)"><i class="bi bi-chevron-down"></i></button>
                 </span>
             }
             @if (isChild)
